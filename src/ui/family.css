@@ -1,0 +1,452 @@
+/* Family. Loads after ui.css and uses its tokens, buttons and segmented control. */
+
+.family {
+  container: family / inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.family-pane {
+  position: relative;
+}
+
+.family-pane,
+.family-part {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.family :is(h3, h4) {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.family h3 {
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+
+.family h4 {
+  flex: 1;
+  min-width: 0;
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.serrin .family [aria-disabled='true'] {
+  opacity: 0.55;
+}
+
+/* Tabs */
+
+.serrin .family-tabs button {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 40px;
+  padding: 0 6px;
+}
+
+.serrin .family-tabs button[aria-pressed='true'] {
+  background: var(--solid);
+  box-shadow: 0 1px 3px rgb(17 22 20 / 0.16);
+}
+
+/* Heading */
+
+.family-head,
+.family-day-head {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+.family-day-head {
+  gap: 8px;
+}
+
+.family-title {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.family-sub,
+.family-detail {
+  color: var(--muted);
+  font-size: 13.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.family-detail:empty {
+  display: none;
+}
+
+.family-head .icon-button:last-child {
+  margin-right: -10px;
+}
+
+/* The pause keeps a quick read from flashing. */
+.family-refresh[aria-busy='true'] svg {
+  animation: family-spin 0.9s 0.25s linear infinite;
+}
+
+.family-notice[data-waiting] {
+  animation: family-appear 0.2s 0.25s both;
+}
+
+@keyframes family-spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+@keyframes family-appear {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Messages */
+
+.family-notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 52px;
+  color: var(--muted);
+}
+
+/* Out of the flow while empty, so it leaves no gap but still announces the next message. */
+.family-notice[data-empty] {
+  position: absolute;
+  min-height: 0;
+}
+
+.family-error {
+  color: var(--alert);
+  font-weight: 550;
+}
+
+/* Fields */
+
+.serrin .family-input {
+  width: 100%;
+  min-width: 0;
+  height: 46px;
+  margin: 0;
+  padding: 0 13px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--raised);
+  color: var(--text);
+  font: inherit;
+  /* Anything smaller makes iOS zoom in. */
+  font-size: 16px;
+}
+
+.family-input::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+
+.serrin .family-input[aria-invalid='true'] {
+  border-color: var(--alert);
+}
+
+.family-add {
+  display: flex;
+  gap: 8px;
+}
+
+.serrin .button.family-plus {
+  flex: none;
+  width: 46px;
+  min-height: 46px;
+  padding: 0;
+}
+
+/* Lists */
+
+.serrin .family-items {
+  margin-inline: -8px;
+}
+
+.serrin .family-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  padding: 6px 8px;
+  border-radius: 12px;
+  text-align: left;
+}
+
+.serrin .family-item:disabled {
+  opacity: 1;
+}
+
+.family-check {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 1.75px solid var(--idle);
+  border-radius: 50%;
+  color: var(--on-tone);
+  transition: background 0.2s, border-color 0.2s;
+}
+
+.family-check svg {
+  stroke-width: 2.75;
+  opacity: 0;
+  scale: 0.4;
+  transition: opacity 0.15s, scale 0.3s cubic-bezier(0.22, 1.5, 0.33, 1);
+}
+
+.family-item[aria-checked='true'] .family-check {
+  border-color: var(--mint);
+  background: var(--mint);
+}
+
+.family-item[aria-checked='true'] .family-check svg {
+  opacity: 1;
+  scale: 1;
+}
+
+.family-item-text {
+  display: grid;
+  min-width: 0;
+}
+
+/* The line is always there and only changes colour, so checking an item never shifts its row. */
+.family-item-title {
+  overflow-wrap: anywhere;
+  font-weight: 600;
+  text-decoration: line-through transparent;
+  transition: color 0.25s, text-decoration-color 0.25s;
+}
+
+.family-item[aria-checked='true'] .family-item-title {
+  color: var(--muted);
+  text-decoration-color: currentColor;
+}
+
+/* Week */
+
+.family-week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 2px;
+}
+
+.serrin .family-day {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 2px;
+  min-height: 64px;
+  padding: 6px 0;
+  border-radius: 14px;
+}
+
+.family-weekday {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.family-date {
+  font-size: 17px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+.family-dots {
+  display: flex;
+  gap: 3px;
+  height: 5px;
+  color: var(--mint);
+}
+
+.family-dots i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.family-day[aria-current='date'] .family-date {
+  color: var(--mint);
+}
+
+.serrin .family-day[aria-pressed='true'] {
+  background: var(--text);
+  color: var(--solid);
+}
+
+.family-day[aria-pressed='true'] :is(.family-weekday, .family-date) {
+  color: inherit;
+}
+
+.family-day[aria-pressed='true'] .family-dots {
+  color: var(--mint-soft);
+}
+
+@media (hover: hover) {
+  .serrin :is(.family-item:not(:disabled), .family-day:not([aria-pressed='true'])):hover {
+    background: var(--raised);
+  }
+}
+
+/* Agenda */
+
+.serrin .family-day-head .button {
+  padding: 0 14px;
+}
+
+.serrin .family-agenda {
+  margin-inline: -8px;
+}
+
+.family-event {
+  display: grid;
+  grid-template-columns: 70px minmax(0, 1fr);
+  align-items: baseline;
+  gap: 10px;
+  padding: 11px 8px;
+  border-radius: 12px;
+}
+
+.family-event[data-selected] {
+  background: var(--mint-soft);
+  color: var(--on-mint-soft);
+}
+
+.family-event[data-selected] .family-detail {
+  color: inherit;
+}
+
+/* The highlight already shows where focus went. */
+.serrin .family-event:focus {
+  outline: none;
+}
+
+.family-time {
+  display: grid;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.family-event-title {
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+
+/* Editor */
+
+.family-field {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+
+.family-field > span {
+  color: var(--muted);
+  font-size: 13.5px;
+}
+
+.family-all-day {
+  display: flex;
+  align-items: center;
+  align-self: start;
+  gap: 10px;
+  min-height: 44px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.family-all-day input {
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  accent-color: var(--mint);
+  cursor: inherit;
+}
+
+.family-times,
+.family-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+/* Phones */
+
+/* Keep the save action in view, even when the end time needs correcting. */
+@container serrin (width < 900px) {
+  .family-editor {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px 12px;
+  }
+
+  .family-editor > * {
+    grid-column: 1 / -1;
+  }
+
+  .family-editor > .family-field:has([type='date']) {
+    grid-column: 1;
+  }
+
+  .family-editor > .family-all-day {
+    grid-column: 2;
+    align-self: end;
+  }
+}
+
+@container serrin (width < 900px) and (height < 600px) {
+  .family-editor > h3 {
+    display: none;
+  }
+}
+
+@container family (width < 330px) {
+  .serrin .family-tabs button {
+    padding: 0 3px;
+    font-size: 13px;
+  }
+
+  .serrin .family-head .icon-button {
+    width: 40px;
+  }
+
+  .family h4 {
+    font-size: 14px;
+  }
+
+  .serrin .button.family-open {
+    width: 44px;
+    padding: 0;
+  }
+
+  .family-word {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .serrin .family-times .family-input {
+    padding: 0 9px;
+  }
+}

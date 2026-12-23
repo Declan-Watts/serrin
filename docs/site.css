@@ -1,0 +1,80 @@
+@font-face{font-family:DM;src:url(brand/dm-sans.woff2) format('woff2');font-weight:100 1000;font-display:swap}
+:root{--ink:#12193f;--blue:#1d2aa8;--pink:#ff5c93;--sun:#ffe14a;--paper:#fffbef;--night:#131628}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:14px}
+body{margin:0;font:500 18px/1.55 DM,system-ui,sans-serif;letter-spacing:-.025em;color:var(--ink);background:var(--paper)}
+h1,h2,h3,p,figure{margin:0}
+button,a{color:inherit;font:inherit;cursor:pointer;letter-spacing:inherit}button{border:none;background:none}
+a{text-decoration:none}a:hover{text-decoration:underline;text-underline-offset:4px}
+:focus-visible{outline:3px solid currentColor;outline-offset:5px}
+img,video{display:block;max-width:100%;height:auto}
+.wrap{width:min(88%,1420px);margin-inline:auto}
+header,header nav,footer .wrap,footer nav,.actions,.pill,.watch,.brand,.light,.light button,.eyebrow{display:flex;align-items:center}
+header,footer .wrap{justify-content:space-between;padding-block:28px;gap:20px;position:relative;z-index:3}
+nav{gap:clamp(18px,3.2vw,54px);font-size:16px;font-weight:680}
+.brand{font-size:34px;gap:11px;font-weight:850;letter-spacing:-.06em;line-height:1}
+.brand:hover,.pill:hover,.watch:hover{text-decoration:none}
+.pill,.watch{justify-content:center;width:fit-content;gap:12px;font-weight:730;line-height:1.2;white-space:nowrap;font-size:17px}
+.pill{background:var(--ink);color:white;padding:17px 24px;border-radius:100px;transition:transform .18s}
+.pill:hover{transform:translateY(-2px)}
+.pill.primary{background:var(--blue);padding:19px 26px}
+.pill.source{padding:13px 20px;font-size:15px}
+svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
+.sky{background:radial-gradient(ellipse at 83% 110%,#ff6397 0%,#ff9eab 24%,#ffdac8 52%,transparent 75%),#fff6dc;isolation:isolate;overflow:hidden}
+.hero{display:grid;grid-template-columns:48% 52%;align-items:center;padding:clamp(46px,5.5vw,103px) 0 clamp(72px,8vw,150px);min-height:clamp(600px,48vw,830px)}
+.promise{position:relative;z-index:1;pointer-events:none}
+.promise a{pointer-events:auto}
+.eyebrow{font-size:13px;line-height:1.3;letter-spacing:.093em;text-transform:uppercase;font-weight:800;gap:10px}
+.spark{color:var(--blue);font-size:27px;line-height:1}
+h1,h2{font-weight:815;letter-spacing:-.074em;line-height:.98;text-wrap:balance}
+h1{margin:.27em 0;font-size:clamp(62px,6.88vw,113px);white-space:nowrap}
+h1 em{font-style:normal;color:var(--blue)}
+.promise p,.install p,.intro p{max-width:27em;font-size:clamp(18px,1.47vw,23px);line-height:1.5;letter-spacing:-.02em}
+.promise p{max-width:min(90%,24em)}
+.actions{margin-top:35px;flex-wrap:wrap;gap:clamp(20px,2.4vw,40px)}
+.play{font-family:Arial,sans-serif;font-size:12px;padding-left:2px;width:32px;height:32px;border:2px solid currentColor;border-radius:50%;display:grid;place-items:center}
+.watch{gap:9px;min-height:44px}.watch small{font-size:14px;font-variant-numeric:tabular-nums;opacity:.72;font-weight:540}
+.house{position:relative;width:114%;margin-left:-4%;aspect-ratio:1.28;display:grid;place-items:center;isolation:isolate}
+.house img{position:relative;width:100%;filter:drop-shadow(0 25px 18px #52182a38);pointer-events:none}
+.sun{position:absolute;width:68%;aspect-ratio:1;top:-5%;left:16%;border-radius:50%;background:var(--sun)}
+.sun:before{content:"";position:absolute;inset:-26%;background:radial-gradient(#ed4d83 1.85px,transparent 2.4px) 0 0/14px 14px;mask-image:radial-gradient(circle,#0000 46%,#000 47%,transparent 69%);z-index:-1}
+.light{position:absolute;bottom:-5%;left:50%;transform:translateX(-50%);padding:5px;background:var(--paper);border-radius:100px;box-shadow:0 6px 20px #4d264a1c;color:var(--ink)}
+.light button{gap:7px;border-radius:100px;font-size:15px;line-height:1;font-weight:730;padding:12px 17px}
+.light button[aria-pressed=true]{background:var(--ink);color:white}.light svg{width:18px;height:18px}
+[data-light=night]{background:radial-gradient(ellipse at 74% 85%,#59417e,#232560 42%,#141638 80%);color:#fff7eb}
+[data-light=night] :is(em,.spark){color:var(--sun)}
+[data-light=night] .pill{background:var(--sun);color:var(--ink)}
+[data-light=night] .sun{background:#f8debd;box-shadow:0 0 90px #ffe89330}
+[data-light=night] .sun:before{background:radial-gradient(#ffe8ca 1.6px,transparent 2px) 0 0/17px 17px}
+h2{font-size:clamp(49px,5.6vw,92px)}
+.tour{background:var(--blue);color:var(--paper);padding:clamp(72px,7vw,116px) 0}
+.intro,.install{display:grid;grid-template-columns:1fr 1fr;gap:7%;align-items:center}
+.intro h2{color:var(--sun)}
+.text-link{display:inline-block;margin-top:18px;font-size:18px;font-weight:750;border-bottom:2px solid currentColor}
+.text-link:hover{text-decoration:none;color:#ff8da9}
+.product{display:block;margin:5% auto 2%;width:93%;border-radius:26px;box-shadow:0 22px 70px #03022c66}
+.product img{border-radius:inherit;width:100%;border:2px solid #fff4}
+picture{display:block;border-radius:inherit}
+.note{font-size:16px;text-align:center;margin:32px auto 0;max-width:680px}
+.install{padding-block:clamp(80px,9vw,148px);align-items:start}
+.install h2{margin:20px 0 24px}
+.install .pill{margin:28px 0 14px}
+.version{display:flex;align-items:center;gap:10px;font-size:15px}
+.version a{text-decoration:underline;text-underline-offset:3px}
+.install ol{margin:0;padding:0;list-style:none;counter-reset:steps}
+.install li{position:relative;padding:0 0 30px 64px;counter-increment:steps}
+.install li:before{content:counter(steps);display:grid;place-items:center;background:var(--sun);color:var(--blue);width:44px;height:44px;position:absolute;left:0;border-radius:50%;font-weight:840}
+h3{font-weight:760;font-size:26px;line-height:1.2;letter-spacing:-.045em}
+.install li p{margin-top:9px;font-size:17px}
+code{font-size:.87em;overflow-wrap:anywhere}pre{background:#161b37;color:#fff5d0;padding:20px;border-radius:14px;overflow-x:auto;font-size:16px;letter-spacing:0;line-height:1.4}
+footer{background:#ffe14a}footer .wrap{padding-block:38px}
+dialog{background:#12193f;color:white;padding:0;max-width:min(92vw,150vh);width:1240px;overflow:visible;border:none;border-radius:18px}
+dialog::backdrop{background:#0b0c23ec}
+dialog video{border-radius:18px;aspect-ratio:16/9;width:100%}
+@media(max-width:600px) and (orientation:portrait){dialog video.captions{aspect-ratio:1;object-fit:contain;background:#101222}}
+.close{position:absolute;right:-12px;top:-18px;background:white;color:var(--ink);font-size:31px;border-radius:50%;width:44px;height:44px;z-index:2;line-height:1}
+@media(max-width:1100px){.wrap{width:90%}.hero{min-height:540px}.actions{gap:18px}.pill.primary{padding:17px 22px}.watch,.pill{font-size:16px}.watch small{display:none}.house{width:113%}.light{bottom:-12%}nav{gap:24px}}
+@media(max-width:900px){.hero{grid-template-columns:1fr;padding:44px 0 84px}.promise{text-align:center}.eyebrow,.actions{justify-content:center}.promise p{margin:auto;max-width:480px}.house{width:min(105%,680px);margin:55px auto 0;justify-self:center}.light{bottom:-5%}h1{font-size:clamp(64px,10vw,88px)}header nav{display:none}.intro,.install{grid-template-columns:1fr;gap:32px}.install .eyebrow{justify-content:start}.product{margin-top:40px;width:100%}.tour .wrap,.install{max-width:680px}.install p,.intro p{max-width:100%}.install li{padding-left:50px}.install li:before{width:35px;height:35px}.install ol{margin-top:18px}.install li p{max-width:100%}footer .wrap{flex-direction:column}footer nav{flex-wrap:wrap;justify-content:center}}
+@media(max-width:600px){body{font-size:16px}header{padding-block:18px}.brand{font-size:27px;gap:7px}.brand img{width:37px;height:37px}.pill.source{padding:12px 16px;font-size:14px;gap:8px}.hero{padding:28px 0 78px}.eyebrow{font-size:10px}.spark{font-size:20px}h1{font-size:13.25vw;margin:.32em 0}.promise p{font-size:16px;max-width:350px}.actions{margin:23px 0 0;gap:18px}.pill.primary,.watch{font-size:15px}.pill.primary{padding:15px 18px;gap:7px}.play{width:27px;height:27px;font-size:10px}.house{width:108%;margin:42px -4% 0}.light{bottom:-13%}.light button{padding:11px 13px;font-size:14px}.tour{padding-block:60px}.note{font-size:14px}.product{width:90%;max-width:350px}.install{padding-block:60px}.install li{padding-left:0}.install h3{padding-left:46px;min-height:36px;display:flex;align-items:center;font-size:23px}.install li p{font-size:16px}pre{font-size:14px;padding:14px}footer nav{font-size:14px;gap:14px}.watch{gap:6px}}
+@media(max-width:380px){.actions{gap:10px}.pill.primary,.watch{font-size:14px}.pill.primary{padding:14px}.pill.source{padding:11px}.wrap{width:92%}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}

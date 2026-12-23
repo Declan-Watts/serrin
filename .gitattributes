@@ -1,0 +1,12 @@
+* text=auto eol=lf
+*.png binary
+*.webp binary
+*.mp4 binary
+*.woff2 binary
+*.zip binary
+docs/demo/app.js linguist-generated=true
+docs/downloads/serrin-card.js linguist-generated=true
+docs/demo/ui.css linguist-generated=true
+docs/prepare.js linguist-generated=true
+*.glb binary
+*.gz binary

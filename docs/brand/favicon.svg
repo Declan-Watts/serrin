@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" role="img" aria-label="A house tipping its roof with the sun inside">
+<defs>
+<clipPath id="c04-tile"><rect width="1024" height="1024" rx="226"/></clipPath>
+
+</defs>
+<g clip-path="url(#c04-tile)">
+<rect width="1024" height="1024" fill="#FF5C93"/>
+
+<circle cx="512" cy="452" r="262" fill="#FFE14A"/>
+<path d="M212 590H812V890H212Z" fill="#1D2AA8"/>
+<path d="M-20 868H1044V1044H-20Z" fill="#1D2AA8"/>
+<g fill="#FFE14A"><path d="M306 672H434V800H306Z"/><path d="M586 868V742A66 66 0 0 1 718 742V868Z"/></g>
+<g transform="rotate(15 512 300) translate(22 -84)"><path d="M512 130L856 378H168Z" fill="#1D2AA8" stroke="#1D2AA8" stroke-width="44" stroke-linejoin="round"/><path d="M672 116H758V280H672Z" fill="#1D2AA8"/></g>
+<g fill="#1D2AA8"><circle cx="388" cy="428" r="47"/><circle cx="598" cy="428" r="47"/><path d="M442 504C456 545 530 545 544 504" fill="none" stroke="#1D2AA8" stroke-width="40" stroke-linecap="round"/></g>
+</g>
+</svg>

@@ -1,0 +1,10 @@
+node_modules/
+.env*
+.DS_Store
+*.local.*
+private/
+out/
+*.glb
+*.gltf
+*.private.yaml
+!docs/two-rooms.glb

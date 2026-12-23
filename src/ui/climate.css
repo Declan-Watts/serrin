@@ -1,0 +1,92 @@
+/* The surface is decorative. The dial and all hit targets are native DOM. */
+.serrin .hvac {
+  position:relative;
+  isolation:isolate;
+  container:hvac / inline-size;
+  display:flex;
+  flex:none;
+  flex-direction:column;
+  align-items:center;
+  gap:12px;
+  width:100%;
+  padding:14px 10px;
+  border-radius:18px;
+  overflow:hidden;
+  color:white;
+  background:linear-gradient(155deg, var(--climate-sky, #4a575d), #192027);
+  font-variant-numeric:tabular-nums;
+}
+.hvac[data-mode=heat] { --climate-sky:#b05a26 }
+.hvac[data-mode=cool], .hvac[data-mode=dry] { --climate-sky:#387b9c }
+.hvac[data-mode=fan] { --climate-sky:#287663 }
+.hvac[data-mode=auto] { --climate-sky:#766f69 }
+.climate-air { position:absolute; inset:0; width:100%; height:100%; z-index:-1; pointer-events:none }
+.hvac :focus-visible { outline-color:white }
+.hvac-modes, .hvac-row, .hvac-actions { display:flex; width:100%; align-items:center; justify-content:center }
+.hvac-modes {
+  background:#0b141f70;
+  box-shadow:inset 0 0 0 1px #ffffff26;
+  border-radius:24px;
+  gap:1px;
+  padding:3px;
+  flex-wrap:wrap;
+}
+.serrin .hvac button {
+  display:inline-flex; align-items:center; justify-content:center;
+  min-width:0; min-height:40px; background:#14202a47;
+  box-shadow:inset 0 0 0 1px #ffffff35;
+  padding:0 12px; border-radius:99px;
+  font-weight:660; font-size:13px;
+  transition:background .16s, scale .16s;
+}
+.serrin .hvac-modes button {
+  flex:1 0 auto; background:none; box-shadow:none;
+  min-height:36px; padding:0 5px; font-size:clamp(11.5px,4.1cqi,14px);
+}
+.serrin .hvac button:enabled:hover:not([aria-pressed=true]) { background:#ffffff26 }
+.serrin .hvac button:enabled:active { scale:.95 }
+.serrin .hvac button[aria-pressed=true] { color:#162027; background:white; box-shadow:0 2px 6px #12212e26 }
+.hvac-row { gap:4px }
+.serrin .hvac-row button { width:42px; min-height:42px; flex:none; padding:0; background:#ffffff16 }
+.hvac-dial {
+  position:relative;
+  width:min(68cqi, 240px);
+  flex:0 1 auto;
+  aspect-ratio:1;
+  border-radius:50%;
+  container-type:inline-size;
+  user-select:none;
+}
+.hvac-dial.dragging { cursor:grabbing }
+.hvac-hit { position:absolute; inset:0; pointer-events:none }
+.hvac-dial[aria-disabled=false] .hvac-hit { pointer-events:auto; touch-action:none; cursor:grab }
+.hvac-dial > svg, .hvac-reading { position:absolute; inset:0; width:100%; height:100%; pointer-events:none }
+.hvac-dial > svg { overflow:visible; stroke:white; stroke-linecap:round; fill:none; stroke-width:6px }
+.hvac-dial .ticks { opacity:.53; stroke-width:1.2 }
+.hvac-dial .track { stroke-opacity:.18 }
+.hvac-dial .level { filter:drop-shadow(0 0 4px #ffffff5c) }
+.hvac-dial .knob { fill:white; stroke:#ffffff6b; filter:drop-shadow(0 0 5px #ffffff88) }
+.hvac-dial[aria-disabled=true] :is(.level,.knob) { visibility:hidden }
+.hvac-dial:not(.dragging) :is(.level,.knob) { transition:stroke-dasharray .28s ease-out, transform .28s ease-out }
+.hvac-reading {
+  display:flex; flex-direction:column; justify-content:center; align-items:center;
+  text-shadow:0 1px 6px #0005;
+  gap:2cqi; font-size:clamp(11px,6.1cqi,15px); font-weight:630;
+}
+.hvac-temperature { line-height:1.1; letter-spacing:-.055em; font-size:23cqi; font-weight:780 }
+.hvac-temperature[data-word] { font-size:11.5cqi }
+.hvac-inside { font-weight:520 }
+.hvac-actions { gap:10px }
+.hvac-actions:not(:has(button:not([hidden]))) { display:none }
+.serrin .hvac-actions button { gap:8px; text-shadow:0 1px 3px #0003 }
+.serrin .hvac-actions button span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+@keyframes climate-spin { to { transform:rotate(1turn) } }
+@media (prefers-reduced-motion:no-preference) {
+  .hvac:not([data-mode=off]) [data-act=fan] svg { animation:climate-spin var(--fan-time) linear infinite }
+}
+@media (prefers-reduced-motion:reduce) {
+  .serrin .hvac button, .hvac-dial:not(.dragging) :is(.level,.knob) { transition:none }
+}
+@container hvac (width < 265px) {
+  .serrin .hvac-modes button { flex-basis:30% }
+}

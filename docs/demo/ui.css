@@ -1,0 +1,2246 @@
+@font-face {
+  font-family: 'DM Sans';
+  src: url('../brand/dm-sans.woff2') format('woff2');
+  font-weight: 100 1000;
+  font-display: swap;
+}
+
+body:has(> #app) {
+  margin: 0;
+  background: #f6f5ef;
+}
+
+body:has(> #app > .serrin[data-time='night']) {
+  background: #101213;
+}
+
+/* Tokens. Day is the default and night overrides it. */
+
+.serrin,
+#status {
+  --surface: rgb(255 255 253 / 0.86);
+  --solid: #fffffd;
+  --raised: rgb(28 34 30 / 0.065);
+  --line: rgb(28 34 30 / 0.11);
+  --idle: #848c88;
+  --text: #151816;
+  --muted: #5a615e;
+  --mint: #0b7a6c;
+  --mint-soft: #d3efe6;
+  --on-mint-soft: #114c43;
+  --slate: #55646f;
+  --alert: #a33d1e;
+  --on-tone: #fff;
+  --focus: #1b78aa;
+  --edge-light: rgb(255 255 255 / 0.7);
+  --shade: 0 4px 14px rgb(37 44 48 / 0.07), 0 1px 3px rgb(37 44 48 / 0.07);
+  font-family: 'DM Sans', system-ui, sans-serif;
+  font-size: 14.5px;
+  line-height: 1.35;
+  color: var(--text);
+}
+
+.serrin {
+  --stage-pin: var(--solid);
+  --stage-ink: var(--text);
+  --stage-muted: var(--muted);
+  --stage-ring: var(--line);
+  --stage-lit: var(--mint);
+  --stage-on: var(--mint-soft);
+  --stage-on-ink: var(--on-mint-soft);
+  --stage-focus: var(--focus);
+  container: serrin / size;
+  position: relative;
+  height: var(--serrin-height, 100dvh);
+  overflow: hidden;
+  background: radial-gradient(ellipse 97% 104% at 42% 58%, #fdfcf9, #f5f4ee 52%, #e8e6df);
+  color-scheme: light;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.serrin[data-time='night'] {
+  --surface: rgb(33 36 37 / 0.88);
+  --solid: #1f2223;
+  --raised: rgb(255 255 255 / 0.09);
+  --line: rgb(255 255 255 / 0.13);
+  --idle: #737b78;
+  --text: #f4f6f4;
+  --muted: #b9c0bd;
+  --mint: #86dfc8;
+  --mint-soft: #1c4f45;
+  --on-mint-soft: #e2faf3;
+  --slate: #a9bac4;
+  --alert: #f2a78c;
+  --on-tone: #121615;
+  --focus: #93d3f7;
+  --edge-light: rgb(255 255 255 / 0.09);
+  --shade: 0 6px 18px rgb(0 0 0 / 0.28), 0 1px 3px rgb(0 0 0 / 0.24);
+  color-scheme: dark;
+}
+
+/* Night fades in over the day stage, because a gradient cannot be animated. */
+.serrin::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 84% 108% at 42% 55%, #232728, #0e1011);
+  opacity: 0;
+  transition: opacity 0.6s;
+  pointer-events: none;
+}
+
+.serrin[data-time='night']::before {
+  opacity: 1;
+}
+
+.serrin *,
+.serrin *::before,
+.serrin *::after {
+  box-sizing: border-box;
+}
+
+.serrin [hidden] {
+  display: none !important;
+}
+
+.serrin :is(h2, p, ul) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.serrin button {
+  font: inherit;
+  color: inherit;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  transition: background 0.2s, color 0.2s, scale 0.3s cubic-bezier(0.22, 1.5, 0.33, 1);
+}
+
+.serrin button:active:not(:disabled) {
+  scale: 0.97;
+}
+
+.serrin button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+/* These say why they are off, so the words stay readable. */
+.serrin :is(.chip, .scene):disabled {
+  opacity: 1;
+  color: var(--muted);
+}
+
+.serrin svg {
+  flex: none;
+  display: block;
+}
+
+.serrin :focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.serrin h2:focus {
+  outline: none;
+}
+
+.serrin [data-tone='sun'] { --tone: var(--mint); }
+.serrin [data-tone='coral'] { --tone: var(--text); }
+.serrin [data-tone='sky'] { --tone: var(--slate); }
+
+/* Everything that floats over the stage */
+
+.summary,
+.quick-card,
+.camera,
+.bar .segmented,
+.view-bar .segmented,
+.serrin .dock-button,
+.serrin .bar .button.quiet {
+  border: 1px solid var(--edge-light);
+  background: var(--surface);
+  box-shadow: var(--shade);
+  -webkit-backdrop-filter: blur(16px) saturate(115%);
+  backdrop-filter: blur(16px) saturate(115%);
+}
+
+/* Layout: the home fills the left, with a stack of cards and panels on the right */
+
+.app {
+  --edge: 20px;
+  --side: clamp(272px, 19cqw, 320px);
+  --panel: 360px;
+  --dock: 48px;
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template: 'bar facts' auto 'stage quick' minmax(0, 1fr) 'dock dock' auto / minmax(0, 1fr) calc(var(--side) + var(--edge));
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+
+/* Top bar, floating over the stage */
+
+.bar {
+  grid-area: bar;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  align-self: start;
+  gap: 12px;
+  min-width: 0;
+  padding: 14px 16px 0 var(--edge);
+  pointer-events: none;
+}
+
+.bar > * {
+  pointer-events: auto;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: inherit;
+  text-decoration: none;
+  border-radius: 12px;
+}
+
+.mark {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  background: url('../brand/mark.svg') center / contain no-repeat;
+}
+
+.brand-name {
+  font-size: 23px;
+  font-weight: 700;
+  letter-spacing: -0.045em;
+}
+
+.demo-tag {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.bar-end {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.summary {
+  grid-area: facts;
+  display: flex;
+  min-width: 0;
+  margin: 14px var(--edge) 10px 0;
+  padding: 3px;
+  border-radius: 17px;
+}
+
+.serrin .fact {
+  display: grid;
+  flex: 1 1 auto;
+  align-content: center;
+  gap: 1px;
+  min-height: 48px;
+  padding: 4px 10px;
+  border-radius: 14px;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.fact-label {
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.fact-value {
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.fact[data-alert] .fact-value {
+  color: var(--alert);
+}
+
+/* Buttons and segmented controls */
+
+.serrin .button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 22px;
+  background: var(--raised);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.serrin .button.quiet {
+  color: var(--muted);
+}
+
+.serrin .button.wide {
+  flex: none;
+  width: 100%;
+  min-height: 48px;
+  border-radius: 24px;
+}
+
+.serrin .button.primary {
+  background: var(--text);
+  color: var(--solid);
+}
+
+.serrin .button.danger {
+  background: var(--alert);
+  color: var(--on-tone);
+}
+
+.glyph {
+  display: contents;
+}
+
+.serrin .icon-button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 50%;
+  color: var(--muted);
+}
+
+.serrin .icon-button.round {
+  width: 52px;
+  height: 52px;
+  background: var(--raised);
+  color: var(--text);
+}
+
+.segmented {
+  display: flex;
+  padding: 3px;
+  border-radius: 23px;
+  background: var(--raised);
+}
+
+.serrin .segmented button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-width: 44px;
+  min-height: 38px;
+  padding: 0 13px;
+  border-radius: 19px;
+  color: var(--muted);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.serrin .segmented button[aria-pressed='true'] {
+  background: var(--raised);
+  color: var(--text);
+}
+
+.serrin .device .segmented button[aria-pressed='true'] {
+  background: var(--solid);
+  box-shadow: 0 1px 3px rgb(17 22 20 / 0.16);
+}
+
+@media (hover: hover) {
+  .serrin :is(.fact, .chip, .icon-button, .scene:not([aria-pressed='true'])):not(:disabled):hover {
+    background: var(--raised);
+    color: var(--text);
+  }
+
+  .serrin :is(.button:not(.primary, .danger), .icon-button.round, .scene-wide:not([aria-pressed='true'])):not(:disabled):hover {
+    background: var(--line);
+    color: var(--text);
+  }
+
+  .serrin .bar .button.quiet:hover,
+  .serrin .dock-button:hover {
+    background: var(--solid);
+    color: var(--text);
+  }
+}
+
+/* Shortcut cards */
+
+.quick {
+  grid-area: quick;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  margin-right: var(--edge);
+}
+
+.quick-card {
+  flex: none;
+  padding: 12px 8px 8px;
+  border-radius: 17px;
+}
+
+.quick-lights {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  min-height: 100px;
+}
+
+.serrin .quick-title {
+  flex: none;
+  padding: 0 8px 6px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.quick-rooms {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  margin: -3px;
+  padding: 3px;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--idle) transparent;
+}
+
+.serrin .chip {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  min-height: 46px;
+  padding: 5px 9px 5px 6px;
+  border-radius: 12px;
+  text-align: left;
+}
+
+.chip-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--raised);
+  color: var(--muted);
+  transition: background 0.2s, color 0.2s;
+}
+
+.chip-icon svg {
+  width: 18px;
+  height: 18px;
+}
+
+.chip[aria-pressed='true'] .chip-icon {
+  background: var(--mint-soft);
+  color: var(--on-mint-soft);
+}
+
+.chip-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chip-level {
+  color: var(--muted);
+  font-size: 13.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.quick-scenes {
+  display: grid;
+  flex: none;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+}
+
+.serrin .scene {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 48px;
+  padding: 6px 8px;
+  border-radius: 12px;
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.15;
+  text-align: left;
+}
+
+.scene svg {
+  color: var(--muted);
+}
+
+.quick .scene svg {
+  width: 19px;
+  height: 19px;
+}
+
+.serrin .scene[aria-pressed='true'] {
+  background: var(--mint-soft);
+  color: var(--on-mint-soft);
+}
+
+.scene[aria-pressed='true'] :is(svg, .scene-effects) {
+  color: inherit;
+}
+
+/* The home. The top inset keeps it, and its floor plan, clear of the bar. */
+
+.stage-area {
+  grid-row: 1 / 3;
+  grid-column: 1;
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+}
+
+.stage {
+  position: absolute;
+  inset: 56px 0 0;
+  overflow: hidden;
+}
+
+.view-bar {
+  position: absolute;
+  bottom: 4px;
+  left: var(--edge);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.camera {
+  display: flex;
+  flex-direction: column;
+  padding: 1px;
+  border-radius: 24px;
+}
+
+.hint {
+  position: absolute;
+  bottom: 6px;
+  left: 50%;
+  width: max-content;
+  max-width: calc(100% - 260px);
+  transform: translateX(-50%);
+  color: var(--muted);
+  font-size: 13.5px;
+  text-align: center;
+  text-wrap: balance;
+  pointer-events: none;
+}
+
+/* Dock: round buttons, with a name on the one in use */
+
+.dock {
+  grid-area: dock;
+  display: flex;
+  justify-content: center;
+  gap: 7px;
+  min-width: 0;
+  padding: 10px 16px 16px;
+}
+
+.serrin .dock-button {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  width: var(--dock);
+  height: var(--dock);
+  padding: 0;
+  border-radius: 24px;
+  color: var(--text);
+  font-weight: 650;
+}
+
+/* Keeps the touch target full height when the circles shrink on a phone. */
+.dock-button::after {
+  content: '';
+  position: absolute;
+  inset: min(0px, (var(--dock) - 46px) / 2) 0;
+}
+
+.dock-button svg {
+  width: 20px;
+  height: 20px;
+}
+
+.serrin .dock-button:is([aria-expanded='true'], [aria-pressed='true']) {
+  width: auto;
+  padding: 0 18px 0 15px;
+  background: #fffffd;
+  box-shadow: 0 0 0 2px rgb(255 255 255 / 0.7), 0 0 0 4px rgb(140 172 164 / 0.34), 0 4px 15px rgb(42 70 60 / 0.16);
+  color: #151816;
+}
+
+/* Hidden by sight only, so every control keeps its name. */
+.dock-button:not([aria-expanded='true'], [aria-pressed='true']) span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Panels open over the cards. The stage keeps its size, so the home does not jump. */
+
+.panel {
+  grid-area: quick;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-self: start;
+  justify-self: end;
+  width: var(--panel);
+  max-height: 100%;
+  margin-right: var(--edge);
+  border: 1px solid var(--edge-light);
+  border-radius: 22px;
+  background: var(--solid);
+  box-shadow: 0 12px 40px rgb(23 39 34 / 0.13), 0 1px 3px rgb(23 39 34 / 0.08);
+  animation: panel-in 0.36s cubic-bezier(0.21, 1.32, 0.46, 1);
+}
+
+.app[data-panel-open] .quick {
+  display: none;
+}
+
+@keyframes panel-in {
+  from {
+    opacity: 0;
+    translate: 0 14px;
+    scale: 0.965;
+  }
+
+  70% {
+    opacity: 1;
+  }
+}
+
+.panel-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 10px 4px 20px;
+}
+
+.panel-head h2 {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 21px;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.panel-body {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-height: 0;
+  padding: 8px 20px 20px;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--idle) transparent;
+}
+
+/* Scroll a tall panel instead of squashing what is in it. */
+.panel-body > * {
+  flex-shrink: 0;
+}
+
+.row-main {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+
+.row-main > svg,
+.device > svg {
+  color: var(--muted);
+}
+
+.row-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.field {
+  display: grid;
+  gap: 9px;
+}
+
+.field-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+}
+
+.field-value {
+  margin-left: auto;
+  color: var(--text);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.note {
+  color: var(--muted);
+  font-size: 13.5px;
+}
+
+.figure {
+  font-size: 54px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.06em;
+  line-height: 1;
+}
+
+.figure-large {
+  font-size: 52px;
+}
+
+.figure[data-word] {
+  color: var(--muted);
+  font-size: 23px;
+  letter-spacing: -0.02em;
+}
+
+/* Switch */
+
+.serrin .switch {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 9px;
+  min-height: 44px;
+  padding: 0;
+  border-radius: 14px;
+}
+
+.switch-word {
+  min-width: 24px;
+  color: var(--muted);
+  font-size: 13.5px;
+  text-align: right;
+}
+
+.switch-track {
+  position: relative;
+  width: 44px;
+  height: 26px;
+  border-radius: 13px;
+  background: var(--idle);
+  transition: background 0.23s;
+}
+
+.switch-track::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 4px rgb(24 36 50 / 0.21);
+  transition: transform 0.4s cubic-bezier(0.2, 1.56, 0.37, 1), background 0.2s;
+}
+
+.switch[aria-checked='true'] .switch-track {
+  background: var(--tone);
+}
+
+.switch[aria-checked='true'] .switch-track::after {
+  transform: translateX(18px);
+  background: var(--on-tone);
+}
+
+/* Slider: the native range input sits on top, so keyboard and screen readers work as usual */
+
+.slider {
+  --p: 0;
+  position: relative;
+  height: 44px;
+  border-radius: 14px;
+  background: var(--raised);
+  overflow: hidden;
+}
+
+.serrin .slider[data-off] {
+  --tone: var(--idle);
+}
+
+.slider-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: calc(28px + (100% - 28px) * var(--p));
+  border-radius: 14px;
+  background: var(--tone);
+}
+
+.slider-fill::after {
+  content: '';
+  position: absolute;
+  top: 12px;
+  right: 11px;
+  bottom: 12px;
+  width: 4px;
+  border-radius: 2px;
+  background: var(--on-tone);
+}
+
+.slider input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: ew-resize;
+  touch-action: pan-y;
+}
+
+.slider input::-webkit-slider-thumb {
+  width: 28px;
+  height: 44px;
+}
+
+.slider input::-moz-range-thumb {
+  width: 28px;
+  height: 44px;
+  border: 0;
+}
+
+.slider:has(input:disabled) {
+  opacity: 0.5;
+}
+
+.slider input:disabled {
+  cursor: default;
+}
+
+.slider:has(input:focus-visible) {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.slider.ruler {
+  height: 56px;
+  background:
+    repeating-linear-gradient(90deg, var(--idle) 0 1.5px, transparent 1.5px calc((100% - 1.5px) / var(--ticks))) 14px 50% /
+      calc(100% - 28px) 16px no-repeat,
+    var(--raised);
+}
+
+.ruler .slider-fill {
+  background: none;
+}
+
+.ruler .slider-fill::after {
+  top: 8px;
+  right: 11px;
+  bottom: 8px;
+  width: 6px;
+  border-radius: 3px;
+  background: var(--tone);
+}
+
+/* Rooms */
+
+.room-rows {
+  display: grid;
+  gap: 16px;
+}
+
+.room-row {
+  display: grid;
+  gap: 4px;
+}
+
+.room-row[data-on] .row-main > svg {
+  color: var(--mint);
+}
+
+.room-row .slider {
+  height: 34px;
+  border-radius: 11px;
+}
+
+.room-row .slider-fill {
+  border-radius: 11px;
+}
+
+.room-row .slider-fill::after {
+  top: 9px;
+  bottom: 9px;
+}
+
+.room-level {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.room-row .switch-word {
+  display: none;
+}
+
+/* Climate */
+
+.thermostat {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 0;
+}
+
+.thermostat[data-off] .figure {
+  color: var(--muted);
+}
+
+/* Media. The sleeve keeps the colours of the Serrin mark. */
+
+.record {
+  display: flex;
+  justify-content: center;
+}
+
+.sleeve {
+  width: min(100%, 270px);
+  height: auto;
+}
+
+.sleeve .disc { fill: #17191a; }
+.sleeve .groove { fill: none; stroke: #3b4041; stroke-width: 0.8; }
+.sleeve .shine { fill: #fff; opacity: 0.09; }
+.sleeve .label { fill: #93a5ff; }
+.sleeve .hole { fill: var(--solid); }
+.sleeve .cover { fill: #ff5c93; }
+.sleeve .sun { fill: #ffe14a; }
+.sleeve .dot { fill: #1d2aa8; }
+
+.serrin[data-time='night'] .sleeve .disc { fill: #0a0b0b; }
+
+.sleeve :is(.disc, .groove, .shine, .label, .hole) {
+  transform: translateX(-46px);
+  transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+
+.record[data-playing] .sleeve :is(.disc, .groove, .shine, .label, .hole) {
+  transform: none;
+}
+
+.track {
+  display: grid;
+  gap: 2px;
+}
+
+.track strong {
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+
+/* Energy */
+
+.energy {
+  display: grid;
+  gap: 20px;
+}
+
+.energy li {
+  display: grid;
+  gap: 10px;
+}
+
+.energy-value {
+  font-size: 22px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.04em;
+}
+
+.energy-bar {
+  --p: 0;
+  height: 8px;
+  border-radius: 4px;
+  background: linear-gradient(var(--tone) 0 0) 0 / calc(100% * var(--p)) 100% no-repeat, var(--raised);
+}
+
+/* Devices */
+
+.device {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px 12px;
+  min-height: 68px;
+  padding: 12px 0;
+}
+
+.device + .device {
+  border-top: 1px solid var(--line);
+}
+
+.device:first-child {
+  padding-top: 0;
+}
+
+.device:last-child {
+  padding-bottom: 0;
+}
+
+.device-text {
+  display: grid;
+}
+
+.device-status {
+  color: var(--muted);
+  font-size: 13.5px;
+}
+
+.device-status:empty {
+  display: none;
+}
+
+.device[data-on] > svg {
+  color: var(--mint);
+}
+
+.device[data-alert] :is(.device-status, svg) {
+  color: var(--alert);
+}
+
+.device[data-alert] .button svg {
+  color: inherit;
+}
+
+.device-controls {
+  display: flex;
+  gap: 8px;
+}
+
+/* The confirm step takes its own line so neither button lands under the first press. */
+.device:has([data-act='confirm-unlock']:not([hidden])) .device-controls {
+  grid-column: 1 / -1;
+}
+
+.device [data-act='confirm-unlock'] {
+  flex: 1;
+  order: -1;
+}
+
+/* Scenes */
+
+.scene-list {
+  display: grid;
+  gap: 8px;
+}
+
+.serrin .scene-wide {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 3px 14px;
+  padding: 13px 14px;
+  border-radius: 15px;
+  background: var(--raised);
+  font-size: inherit;
+  line-height: 1.3;
+}
+
+.scene-wide svg {
+  grid-row: 1 / 3;
+}
+
+.scene-effects {
+  color: var(--muted);
+  font-size: 13.5px;
+  font-weight: 450;
+}
+
+/* Room brightness */
+
+.room-dialog {
+  width: min(380px, calc(100% - 32px));
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--edge-light);
+  border-radius: 24px;
+  background: var(--solid);
+  box-shadow: 0 15px 64px rgb(17 26 23 / 0.24);
+  color: var(--text);
+}
+
+.room-dialog::backdrop {
+  background: rgb(20 26 24 / 0.32);
+  -webkit-backdrop-filter: blur(5px);
+  backdrop-filter: blur(5px);
+}
+
+.room-dialog[open] {
+  animation: panel-in 0.36s cubic-bezier(0.21, 1.32, 0.46, 1);
+}
+
+.room-dialog-body {
+  display: grid;
+  gap: 18px;
+  padding-bottom: 22px;
+}
+
+.room-dialog-body > :not(.panel-head) {
+  margin: 0 20px;
+}
+
+.room-dialog .panel-head > svg {
+  color: var(--muted);
+}
+
+.room-dialog[data-on] .panel-head > svg {
+  color: var(--mint);
+}
+
+.room-dialog .slider {
+  height: 64px;
+  border-radius: 20px;
+}
+
+.room-dialog .slider-fill {
+  border-radius: 20px;
+}
+
+.room-dialog .slider-fill::after {
+  top: 19px;
+  bottom: 19px;
+}
+
+.room-dialog .slider input::-webkit-slider-thumb {
+  height: 64px;
+}
+
+.reading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+/* Adapter messages, outside the app */
+
+#status {
+  position: fixed;
+  z-index: 10;
+  top: calc(76px + env(safe-area-inset-top));
+  left: 50%;
+  width: max-content;
+  max-width: min(480px, calc(100vw - 32px));
+  box-sizing: border-box;
+  transform: translateX(-50%);
+  padding: 12px 18px;
+  border-radius: 22px;
+  background: var(--text);
+  color: var(--on-tone);
+  font-weight: 550;
+}
+
+#status:empty {
+  visibility: hidden;
+}
+
+/* Small laptops and landscape tablets */
+
+@container serrin (width < 1180px) {
+  .demo-tag {
+    display: none;
+  }
+
+  .app {
+    --edge: 16px;
+    --side: 256px;
+    --panel: 344px;
+  }
+
+  /* Less room to spare, so the home moves over instead of sitting under the panel. */
+  .app[data-panel-open] {
+    --side: var(--panel);
+  }
+
+  .hint {
+    max-width: calc(100% - 200px);
+  }
+
+  .app[data-panel-open] .hint {
+    display: none;
+  }
+
+  .bar .button.quiet .word,
+  .view-bar .word {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .serrin .bar .button.quiet {
+    width: 46px;
+    padding: 0;
+  }
+}
+
+@container serrin (height < 760px) {
+  .bar {
+    padding-top: 10px;
+  }
+
+  .summary {
+    margin-block: 10px 8px;
+  }
+
+  .stage {
+    top: 52px;
+  }
+
+  .quick {
+    gap: 8px;
+  }
+
+  .dock {
+    padding-block: 6px 8px;
+  }
+
+  .serrin .chip {
+    min-height: 44px;
+  }
+
+  .quick-card {
+    padding-top: 10px;
+  }
+
+  .camera .icon-button {
+    height: 40px;
+  }
+}
+
+/* Portrait tablets and phones: everything you touch sits below the home */
+
+@container serrin (width < 900px) and (height >= 500px) {
+  .app {
+    --edge: 14px;
+    grid-template: 'bar' auto 'facts' auto 'stage' minmax(0, 1fr) 'quick' auto 'panel' auto 'dock' auto / minmax(0, 1fr);
+  }
+
+  .bar {
+    padding: 10px var(--edge) 0;
+  }
+
+  .summary {
+    margin: 8px var(--edge) 0;
+  }
+
+  .app[data-panel-open] .summary {
+    display: none;
+  }
+
+  .stage-area {
+    grid-area: stage;
+  }
+
+  .stage {
+    inset: 0;
+  }
+
+  .quick {
+    gap: 0;
+    margin: 0;
+    padding-top: 4px;
+  }
+
+  /* The cards open out into a row of rooms and a row of scenes. */
+  .quick-card {
+    display: contents;
+  }
+
+  .serrin .quick-title {
+    display: none;
+  }
+
+  .quick-rooms {
+    flex-direction: row;
+    gap: 8px;
+    margin: 0;
+    padding: 4px var(--edge) 10px;
+    overflow: auto hidden;
+    scrollbar-width: none;
+  }
+
+  .serrin .quick :is(.chip, .scene:not([aria-pressed='true'])) {
+    border: 1px solid var(--edge-light);
+    background: var(--surface);
+    box-shadow: var(--shade);
+  }
+
+  .serrin .chip {
+    flex: 1 0 auto;
+    min-height: 48px;
+    padding-right: 15px;
+    border-radius: 24px;
+  }
+
+  .quick-scenes {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 7px;
+    padding: 0 var(--edge);
+  }
+
+  .serrin .quick .scene {
+    justify-content: center;
+    border-radius: 16px;
+  }
+
+  .panel {
+    grid-area: panel;
+    align-self: end;
+    justify-self: stretch;
+    width: auto;
+    max-height: max(56cqh, min(64cqh, 424px));
+    margin: 0 var(--edge);
+  }
+
+  .view-bar {
+    inset: auto 0 6px;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    width: max-content;
+    margin: 0 auto;
+  }
+
+  .camera {
+    flex-direction: row;
+  }
+
+  .hint {
+    top: 6px;
+    bottom: auto;
+    display: block;
+    max-width: calc(100% - 32px);
+  }
+
+  /* A tall imported model needs the space between the hint and the toolbar. */
+  .stage-custom {
+    inset-block: min(30px, 12%) min(54px, 24%);
+  }
+
+  .stage:not(.stage-custom) .room-pins {
+    bottom: min(54px, 24%);
+  }
+}
+
+@container serrin (width < 900px) {
+  .bar-end .word {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+@container serrin (440px <= width < 900px) and (height >= 500px) {
+  .demo-tag {
+    display: block;
+  }
+}
+
+/* Phones */
+
+@container serrin (width < 640px) and (height >= 500px) {
+  .app {
+    --edge: 12px;
+    --dock: clamp(32px, 10.4cqw, 46px);
+  }
+
+  .mark {
+    width: 32px;
+    height: 32px;
+  }
+
+  .brand-name {
+    font-size: 21px;
+  }
+
+  .view-bar {
+    gap: 6px;
+  }
+
+  .serrin .view-bar .segmented button {
+    padding: 0;
+  }
+
+  .chip-name {
+    font-size: 14px;
+  }
+
+  .chip-level {
+    font-size: 13px;
+  }
+
+  .serrin .quick .scene {
+    flex-direction: column;
+    gap: 4px;
+    min-height: 60px;
+    padding: 8px 2px 7px;
+    font-size: 12.5px;
+    text-align: center;
+  }
+
+  .dock {
+    gap: clamp(2px, 1cqw, 6px);
+    padding: 10px 4px 10px;
+  }
+
+  .serrin .dock-button {
+    gap: 5px;
+    font-size: 13px;
+  }
+
+  .serrin .dock-button:is([aria-expanded='true'], [aria-pressed='true']) {
+    padding: 0 12px 0 10px;
+  }
+
+  .dock-button svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  .panel-head {
+    padding: 6px 6px 2px 18px;
+  }
+
+  .panel-body {
+    gap: 15px;
+    padding: 6px 18px 18px;
+  }
+
+  .sleeve {
+    width: 172px;
+  }
+
+  .room-dialog {
+    margin-bottom: calc(16px + env(safe-area-inset-bottom));
+  }
+}
+
+@container serrin (width < 350px) {
+  .camera .icon-button {
+    width: 38px;
+  }
+
+  .serrin .fact {
+    padding-inline: 6px;
+  }
+
+  .device {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .device-controls {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Give controls the available height when there is too little room for the model above them. */
+@container serrin (width < 900px) and (500px <= height < 720px) {
+  .hint,
+  .app[data-panel-open] .stage-area {
+    display: none;
+  }
+
+  .app[data-panel-open] {
+    grid-template: 'bar' auto 'panel' minmax(0, 1fr) 'dock' auto / minmax(0, 1fr);
+    row-gap: 6px;
+  }
+
+  .panel {
+    max-height: 100%;
+    align-self: center;
+  }
+}
+
+.serrin .bar .button[aria-expanded='true'] {
+  color: var(--on-mint-soft);
+  background: var(--mint-soft);
+}
+
+@container serrin (width >= 900px) and (height >= 500px) {
+  .app[data-family-open] {
+    --panel: 408px;
+  }
+}
+
+@container serrin (width < 900px) and (height >= 800px) {
+  .panel[data-panel='family'] {
+    max-height: 62cqh;
+  }
+}
+
+@container serrin (width < 370px) {
+  .bar:has([data-panel='family']) .brand-name {
+    display: none;
+  }
+}
+
+/* Phones on their side, and short dashboard cards */
+
+@container serrin (height < 500px) {
+  .app {
+    --side: 240px;
+    --panel: 320px;
+    --dock: 42px;
+  }
+
+  .bar {
+    padding-top: 6px;
+  }
+
+  .summary {
+    margin-block: 6px;
+  }
+
+  /* Opens over the figures as well, to give the panel the full height. */
+  .panel {
+    grid-row: 1 / 3;
+    margin-top: 6px;
+    max-height: calc(100% - 6px);
+  }
+
+  .app[data-panel-open] .summary,
+  .hint {
+    display: none;
+  }
+
+  /* The cards scroll as one. The padding leaves room for their shadows. */
+  .quick {
+    margin-left: -10px;
+    padding: 0 0 8px 10px;
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--idle) transparent;
+  }
+
+  .quick-lights {
+    flex: none;
+    min-height: 0;
+  }
+
+  .quick-rooms {
+    flex: none;
+    overflow: visible;
+  }
+
+  .view-bar {
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .camera {
+    flex-direction: row;
+  }
+
+  .dock {
+    padding-block: 4px 6px;
+  }
+
+  .figure-large {
+    font-size: 40px;
+  }
+
+  .room-dialog-body {
+    gap: 8px;
+    padding-bottom: 16px;
+  }
+}
+
+/* Short and narrow, such as a small dashboard card */
+
+@container serrin (height < 500px) and (width < 700px) {
+  .app,
+  .app[data-panel-open] {
+    --edge: 10px;
+    --side: 148px;
+    --dock: clamp(32px, 10.4cqw, 42px);
+    grid-template:
+      'bar facts facts' auto
+      'stage stage quick' minmax(0, 1fr)
+      'dock dock dock' auto / auto minmax(0, 1fr) calc(var(--side) + var(--edge));
+  }
+
+  .app[data-panel-open] :is(.quick, .stage-area),
+  .brand-name,
+  .camera,
+  .serrin .chip-icon {
+    display: none;
+  }
+
+  .bar {
+    gap: 6px;
+    padding-right: 6px;
+  }
+
+  .bar-end {
+    gap: 4px;
+  }
+
+  .summary,
+  .app[data-panel-open] .summary {
+    display: flex;
+    overflow: auto hidden;
+    scrollbar-width: none;
+  }
+
+  .serrin .fact {
+    min-height: 40px;
+    padding: 2px 7px;
+    font-size: 13px;
+  }
+
+  .fact-label {
+    font-size: 12px;
+  }
+
+  .stage-area {
+    grid-area: stage;
+  }
+
+  .stage {
+    inset: 0;
+  }
+
+  .serrin .chip {
+    gap: 6px;
+    padding-inline: 8px;
+  }
+
+  .quick-scenes {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .panel {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    justify-self: stretch;
+    width: auto;
+    max-height: 100%;
+    margin: 0 var(--edge);
+  }
+
+  .dock {
+    gap: clamp(2px, 1cqw, 6px);
+    padding-inline: 4px;
+  }
+
+  .serrin .dock-button:is([aria-expanded='true'], [aria-pressed='true']) {
+    padding: 0 12px 0 10px;
+    font-size: 13px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .serrin *,
+  .serrin::before,
+  .serrin *::before,
+  .serrin *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* The surface is decorative. The dial and all hit targets are native DOM. */
+.serrin .hvac {
+  position:relative;
+  isolation:isolate;
+  container:hvac / inline-size;
+  display:flex;
+  flex:none;
+  flex-direction:column;
+  align-items:center;
+  gap:12px;
+  width:100%;
+  padding:14px 10px;
+  border-radius:18px;
+  overflow:hidden;
+  color:white;
+  background:linear-gradient(155deg, var(--climate-sky, #4a575d), #192027);
+  font-variant-numeric:tabular-nums;
+}
+.hvac[data-mode=heat] { --climate-sky:#b05a26 }
+.hvac[data-mode=cool], .hvac[data-mode=dry] { --climate-sky:#387b9c }
+.hvac[data-mode=fan] { --climate-sky:#287663 }
+.hvac[data-mode=auto] { --climate-sky:#766f69 }
+.climate-air { position:absolute; inset:0; width:100%; height:100%; z-index:-1; pointer-events:none }
+.hvac :focus-visible { outline-color:white }
+.hvac-modes, .hvac-row, .hvac-actions { display:flex; width:100%; align-items:center; justify-content:center }
+.hvac-modes {
+  background:#0b141f70;
+  box-shadow:inset 0 0 0 1px #ffffff26;
+  border-radius:24px;
+  gap:1px;
+  padding:3px;
+  flex-wrap:wrap;
+}
+.serrin .hvac button {
+  display:inline-flex; align-items:center; justify-content:center;
+  min-width:0; min-height:40px; background:#14202a47;
+  box-shadow:inset 0 0 0 1px #ffffff35;
+  padding:0 12px; border-radius:99px;
+  font-weight:660; font-size:13px;
+  transition:background .16s, scale .16s;
+}
+.serrin .hvac-modes button {
+  flex:1 0 auto; background:none; box-shadow:none;
+  min-height:36px; padding:0 5px; font-size:clamp(11.5px,4.1cqi,14px);
+}
+.serrin .hvac button:enabled:hover:not([aria-pressed=true]) { background:#ffffff26 }
+.serrin .hvac button:enabled:active { scale:.95 }
+.serrin .hvac button[aria-pressed=true] { color:#162027; background:white; box-shadow:0 2px 6px #12212e26 }
+.hvac-row { gap:4px }
+.serrin .hvac-row button { width:42px; min-height:42px; flex:none; padding:0; background:#ffffff16 }
+.hvac-dial {
+  position:relative;
+  width:min(68cqi, 240px);
+  flex:0 1 auto;
+  aspect-ratio:1;
+  border-radius:50%;
+  container-type:inline-size;
+  user-select:none;
+}
+.hvac-dial.dragging { cursor:grabbing }
+.hvac-hit { position:absolute; inset:0; pointer-events:none }
+.hvac-dial[aria-disabled=false] .hvac-hit { pointer-events:auto; touch-action:none; cursor:grab }
+.hvac-dial > svg, .hvac-reading { position:absolute; inset:0; width:100%; height:100%; pointer-events:none }
+.hvac-dial > svg { overflow:visible; stroke:white; stroke-linecap:round; fill:none; stroke-width:6px }
+.hvac-dial .ticks { opacity:.53; stroke-width:1.2 }
+.hvac-dial .track { stroke-opacity:.18 }
+.hvac-dial .level { filter:drop-shadow(0 0 4px #ffffff5c) }
+.hvac-dial .knob { fill:white; stroke:#ffffff6b; filter:drop-shadow(0 0 5px #ffffff88) }
+.hvac-dial[aria-disabled=true] :is(.level,.knob) { visibility:hidden }
+.hvac-dial:not(.dragging) :is(.level,.knob) { transition:stroke-dasharray .28s ease-out, transform .28s ease-out }
+.hvac-reading {
+  display:flex; flex-direction:column; justify-content:center; align-items:center;
+  text-shadow:0 1px 6px #0005;
+  gap:2cqi; font-size:clamp(11px,6.1cqi,15px); font-weight:630;
+}
+.hvac-temperature { line-height:1.1; letter-spacing:-.055em; font-size:23cqi; font-weight:780 }
+.hvac-temperature[data-word] { font-size:11.5cqi }
+.hvac-inside { font-weight:520 }
+.hvac-actions { gap:10px }
+.hvac-actions:not(:has(button:not([hidden]))) { display:none }
+.serrin .hvac-actions button { gap:8px; text-shadow:0 1px 3px #0003 }
+.serrin .hvac-actions button span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+@keyframes climate-spin { to { transform:rotate(1turn) } }
+@media (prefers-reduced-motion:no-preference) {
+  .hvac:not([data-mode=off]) [data-act=fan] svg { animation:climate-spin var(--fan-time) linear infinite }
+}
+@media (prefers-reduced-motion:reduce) {
+  .serrin .hvac button, .hvac-dial:not(.dragging) :is(.level,.knob) { transition:none }
+}
+@container hvac (width < 265px) {
+  .serrin .hvac-modes button { flex-basis:30% }
+}
+
+/* Family. Loads after ui.css and uses its tokens, buttons and segmented control. */
+
+.family {
+  container: family / inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.family-pane {
+  position: relative;
+}
+
+.family-pane,
+.family-part {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.family :is(h3, h4) {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.family h3 {
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+
+.family h4 {
+  flex: 1;
+  min-width: 0;
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.serrin .family [aria-disabled='true'] {
+  opacity: 0.55;
+}
+
+/* Tabs */
+
+.serrin .family-tabs button {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 40px;
+  padding: 0 6px;
+}
+
+.serrin .family-tabs button[aria-pressed='true'] {
+  background: var(--solid);
+  box-shadow: 0 1px 3px rgb(17 22 20 / 0.16);
+}
+
+/* Heading */
+
+.family-head,
+.family-day-head {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+.family-day-head {
+  gap: 8px;
+}
+
+.family-title {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.family-sub,
+.family-detail {
+  color: var(--muted);
+  font-size: 13.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.family-detail:empty {
+  display: none;
+}
+
+.family-head .icon-button:last-child {
+  margin-right: -10px;
+}
+
+/* The pause keeps a quick read from flashing. */
+.family-refresh[aria-busy='true'] svg {
+  animation: family-spin 0.9s 0.25s linear infinite;
+}
+
+.family-notice[data-waiting] {
+  animation: family-appear 0.2s 0.25s both;
+}
+
+@keyframes family-spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+@keyframes family-appear {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Messages */
+
+.family-notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 52px;
+  color: var(--muted);
+}
+
+/* Out of the flow while empty, so it leaves no gap but still announces the next message. */
+.family-notice[data-empty] {
+  position: absolute;
+  min-height: 0;
+}
+
+.family-error {
+  color: var(--alert);
+  font-weight: 550;
+}
+
+/* Fields */
+
+.serrin .family-input {
+  width: 100%;
+  min-width: 0;
+  height: 46px;
+  margin: 0;
+  padding: 0 13px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--raised);
+  color: var(--text);
+  font: inherit;
+  /* Anything smaller makes iOS zoom in. */
+  font-size: 16px;
+}
+
+.family-input::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+
+.serrin .family-input[aria-invalid='true'] {
+  border-color: var(--alert);
+}
+
+.family-add {
+  display: flex;
+  gap: 8px;
+}
+
+.serrin .button.family-plus {
+  flex: none;
+  width: 46px;
+  min-height: 46px;
+  padding: 0;
+}
+
+/* Lists */
+
+.serrin .family-items {
+  margin-inline: -8px;
+}
+
+.serrin .family-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  padding: 6px 8px;
+  border-radius: 12px;
+  text-align: left;
+}
+
+.serrin .family-item:disabled {
+  opacity: 1;
+}
+
+.family-check {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 1.75px solid var(--idle);
+  border-radius: 50%;
+  color: var(--on-tone);
+  transition: background 0.2s, border-color 0.2s;
+}
+
+.family-check svg {
+  stroke-width: 2.75;
+  opacity: 0;
+  scale: 0.4;
+  transition: opacity 0.15s, scale 0.3s cubic-bezier(0.22, 1.5, 0.33, 1);
+}
+
+.family-item[aria-checked='true'] .family-check {
+  border-color: var(--mint);
+  background: var(--mint);
+}
+
+.family-item[aria-checked='true'] .family-check svg {
+  opacity: 1;
+  scale: 1;
+}
+
+.family-item-text {
+  display: grid;
+  min-width: 0;
+}
+
+/* The line is always there and only changes colour, so checking an item never shifts its row. */
+.family-item-title {
+  overflow-wrap: anywhere;
+  font-weight: 600;
+  text-decoration: line-through transparent;
+  transition: color 0.25s, text-decoration-color 0.25s;
+}
+
+.family-item[aria-checked='true'] .family-item-title {
+  color: var(--muted);
+  text-decoration-color: currentColor;
+}
+
+/* Week */
+
+.family-week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 2px;
+}
+
+.serrin .family-day {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 2px;
+  min-height: 64px;
+  padding: 6px 0;
+  border-radius: 14px;
+}
+
+.family-weekday {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.family-date {
+  font-size: 17px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+.family-dots {
+  display: flex;
+  gap: 3px;
+  height: 5px;
+  color: var(--mint);
+}
+
+.family-dots i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.family-day[aria-current='date'] .family-date {
+  color: var(--mint);
+}
+
+.serrin .family-day[aria-pressed='true'] {
+  background: var(--text);
+  color: var(--solid);
+}
+
+.family-day[aria-pressed='true'] :is(.family-weekday, .family-date) {
+  color: inherit;
+}
+
+.family-day[aria-pressed='true'] .family-dots {
+  color: var(--mint-soft);
+}
+
+@media (hover: hover) {
+  .serrin :is(.family-item:not(:disabled), .family-day:not([aria-pressed='true'])):hover {
+    background: var(--raised);
+  }
+}
+
+/* Agenda */
+
+.serrin .family-day-head .button {
+  padding: 0 14px;
+}
+
+.serrin .family-agenda {
+  margin-inline: -8px;
+}
+
+.family-event {
+  display: grid;
+  grid-template-columns: 70px minmax(0, 1fr);
+  align-items: baseline;
+  gap: 10px;
+  padding: 11px 8px;
+  border-radius: 12px;
+}
+
+.family-event[data-selected] {
+  background: var(--mint-soft);
+  color: var(--on-mint-soft);
+}
+
+.family-event[data-selected] .family-detail {
+  color: inherit;
+}
+
+/* The highlight already shows where focus went. */
+.serrin .family-event:focus {
+  outline: none;
+}
+
+.family-time {
+  display: grid;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.family-event-title {
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+
+/* Editor */
+
+.family-field {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+
+.family-field > span {
+  color: var(--muted);
+  font-size: 13.5px;
+}
+
+.family-all-day {
+  display: flex;
+  align-items: center;
+  align-self: start;
+  gap: 10px;
+  min-height: 44px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.family-all-day input {
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  accent-color: var(--mint);
+  cursor: inherit;
+}
+
+.family-times,
+.family-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+/* Phones */
+
+/* Keep the save action in view, even when the end time needs correcting. */
+@container serrin (width < 900px) {
+  .family-editor {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px 12px;
+  }
+
+  .family-editor > * {
+    grid-column: 1 / -1;
+  }
+
+  .family-editor > .family-field:has([type='date']) {
+    grid-column: 1;
+  }
+
+  .family-editor > .family-all-day {
+    grid-column: 2;
+    align-self: end;
+  }
+}
+
+@container serrin (width < 900px) and (height < 600px) {
+  .family-editor > h3 {
+    display: none;
+  }
+}
+
+@container family (width < 330px) {
+  .serrin .family-tabs button {
+    padding: 0 3px;
+    font-size: 13px;
+  }
+
+  .serrin .family-head .icon-button {
+    width: 40px;
+  }
+
+  .family h4 {
+    font-size: 14px;
+  }
+
+  .serrin .button.family-open {
+    width: 44px;
+    padding: 0;
+  }
+
+  .family-word {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .serrin .family-times .family-input {
+    padding: 0 9px;
+  }
+}

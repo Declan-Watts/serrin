@@ -1,0 +1,35 @@
+type: custom:serrin-card
+rooms:
+  - id: living
+    name: Living room
+    light: light.example_living
+  - id: kitchen
+    name: Kitchen
+    light: light.example_kitchen
+  - id: bedroom
+    name: Bedroom
+    light: light.example_bedroom
+  - id: studio
+    name: Studio
+    light: light.example_studio
+  - id: bath
+    name: Bathroom
+    light: light.example_bath
+# Keep only the devices you want Serrin to control or display.
+devices:
+  climate: climate.example_heat_pump
+  media: media_player.example_speaker
+  blinds: cover.example_blinds
+  tv: media_player.example_tv
+  vacuum: vacuum.example_robot
+  solar: sensor.example_solar_power
+  usage: sensor.example_house_power
+  night: sun.sun
+  # Optional. Only enable on a dashboard with controlled access.
+  # lock: lock.example_front_door
+# Optional. Only include sources everyone using this dashboard can see.
+family:
+  calendar: calendar.example_family
+  todo: todo.example_tasks
+  shopping: todo.example_shopping
+  chores: todo.example_chores
