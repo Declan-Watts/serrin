@@ -1,10 +1,10 @@
-[![Serrin. Your home is the remote. Open source for Home Assistant.](docs/images/social.png)](https://declan-watts.github.io/serrin/)
-
-# Serrin
+# [Serrin](https://declan-watts.github.io/serrin/)
 
 Tap the kitchen to turn on the lights. Hold to dim them. Serrin turns a 3D model of your home into a control panel for [Home Assistant](https://www.home-assistant.io/).
 
-**[Try the live demo](https://declan-watts.github.io/serrin/demo/) · [Watch the film](https://declan-watts.github.io/serrin/film/serrin.mp4) · [Setup guide](https://declan-watts.github.io/serrin/guide.html) · [Download the card](https://github.com/Declan-Watts/serrin/releases/latest/download/serrin-card.js) · [Brand kit](https://declan-watts.github.io/serrin/brand/)**
+https://github.com/user-attachments/assets/ee86093d-c0a3-462a-9ed1-2098f94580b5
+
+**[Try the live demo](https://declan-watts.github.io/serrin/demo/) · [Watch the film (0:48)](https://declan-watts.github.io/serrin/film/serrin.mp4) · [Setup guide](https://declan-watts.github.io/serrin/guide.html) · [Download the card](https://github.com/Declan-Watts/serrin/releases/latest/download/serrin-card.js) · [Brand kit](https://declan-watts.github.io/serrin/brand/)**
 
 ## Try it in a minute
 
