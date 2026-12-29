@@ -63,21 +63,39 @@ export function checkModel(data: ArrayBuffer, meshes: readonly string[]): Set<st
     list(gltf.extensionsRequired).some((name) =>
       name === 'EXT_meshopt_compression' || name === 'KHR_texture_basisu')
   ) throw new Error(messages.model);
-  // GLTFLoader prefers a node's name over the underlying mesh name. Reject ambiguous names.
-  const names = new Set<string>();
-  const duplicates = new Set<string>();
+  // Only the default scene is displayed. Walk children first when checking whether
+  // a named group contains geometry. Avoid recursive calls for deeply nested files.
+  const nodes = list(gltf.nodes);
   const definitions = list(gltf.meshes);
-  for (const node of list(gltf.nodes)) {
+  const scene = list(gltf.scenes)[typeof gltf.scene === 'number' ? gltf.scene : 0];
+  if (!isFields(scene)) throw new Error(messages.model);
+  const pending = [...list(scene.nodes)];
+  const visible = new Map<number, Fields>();
+  for (const index of pending) {
+    if (typeof index !== 'number' || visible.has(index)) continue;
+    const node = nodes[index];
     if (!isFields(node)) continue;
+    visible.set(index, node);
+    for (const child of list(node.children)) pending.push(child);
+  }
+
+  const geometry = new Set<number>();
+  const seen = new Set<string>();
+  const names = new Set<string>();
+  for (const [index, node] of [...visible].reverse()) {
     const mesh = typeof node.mesh === 'number' ? definitions[node.mesh] : undefined;
+    if (isFields(mesh) || list(node.children).some(id => typeof id === 'number' && geometry.has(id))) {
+      geometry.add(index);
+    }
+    // GLTFLoader prefers a node's name over the mesh name. Reject ambiguous names.
     const name = node.name || (isFields(mesh) && mesh.name);
     if (typeof name !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/.test(name)) continue;
-    if (names.has(name)) duplicates.add(name);
-    names.add(name);
+    if (seen.has(name)) names.delete(name);
+    else if (geometry.has(index)) names.add(name);
+    seen.add(name);
   }
-  for (const duplicate of duplicates) names.delete(duplicate);
   if (!meshes.every((mesh) => names.has(mesh))) throw new Error(messages.config);
-  return names;
+  return new Set([...names].reverse());
 }
 
 export type Fetcher = (url: string, init: RequestInit) => Promise<Response>;

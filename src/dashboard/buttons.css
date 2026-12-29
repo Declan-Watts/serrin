@@ -1,0 +1,461 @@
+/* Appliance cards, custom buttons, and the two dialogs behind them. Loads last, and uses the shared tokens and rows. */
+
+/* Appliance cards */
+
+.serrin .appliances.devices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: 12px;
+}
+
+/* Every part keeps its line, so the buttons line up along the bottom of the cards. */
+.serrin .appliances.equipment-list > .appliance.device {
+  grid-template-rows: auto auto 1fr auto;
+  align-items: start;
+  gap: 0 14px;
+  padding: 18px;
+  border: 0;
+  border-radius: 20px;
+  background: var(--raised);
+}
+
+.appliance > :is(.equipment-icon, .device-text, .device-controls) {
+  grid-row: 1;
+  align-self: center;
+}
+
+.serrin .appliances .appliance > .equipment-icon {
+  width: 52px;
+  height: 52px;
+}
+
+.appliance:not([data-on], [data-activity]) > .equipment-icon {
+  background: var(--line);
+}
+
+.appliance > .device-text > .row-name {
+  font-size: 15px;
+}
+
+.serrin .appliance > .device-text > .device-status {
+  overflow-wrap: anywhere;
+  color: var(--text);
+  font-size: 23px;
+  font-weight: 650;
+  letter-spacing: -0.03em;
+  line-height: 1.2;
+}
+
+.appliance > .device-controls {
+  align-items: center;
+}
+
+.appliance .switch-word {
+  display: none;
+}
+
+.appliance-percent {
+  color: var(--muted);
+  font-size: 19px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.serrin .appliance > .equipment-bar {
+  grid-row: 2;
+  height: 10px;
+  margin-top: 16px;
+  border-radius: 5px;
+  background-color: var(--line);
+}
+
+.appliance > .equipment-lines {
+  grid-row: 3;
+  grid-column: 1 / -1;
+  gap: 0;
+  margin-top: 12px;
+}
+
+.appliance > .equipment-lines > li {
+  min-height: 40px;
+}
+
+.appliance > .equipment-lines > li + li {
+  border-top: 1px solid var(--line);
+}
+
+.appliance > .equipment-lines .row-name {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.appliance > .equipment-lines .equipment-value {
+  color: var(--text);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.appliance > .button-row {
+  grid-row: 4;
+  margin-top: 18px;
+}
+
+@container serrin (width >= 900px) {
+  .app[data-panel-full] > .panel > .panel-body > .appliances {
+    flex: none;
+  }
+
+  .app[data-panel-full] > .panel > .panel-body > .appliances:has(> :only-child) {
+    width: min(100%, 640px);
+  }
+
+  .app[data-panel-full] .appliances .button-list > .button {
+    min-height: 54px;
+    border-radius: 27px;
+    font-size: 16px;
+  }
+}
+
+/* In its own popup the card is the whole dialog. */
+
+.pin-dialog:has(.appliance) {
+  width: min(460px, calc(100% - 32px));
+}
+
+.serrin .pin-dialog .appliances.equipment-list > .appliance.device {
+  padding: 0;
+  background: none;
+}
+
+/* A row of buttons */
+
+.button-row {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.device > .button-row {
+  grid-column: 1 / -1;
+}
+
+.pin-controls > .button-row {
+  margin-top: 16px;
+}
+
+.button-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.serrin .button-list > .button {
+  position: relative;
+  flex: 1 1 140px;
+  min-width: 0;
+  min-height: 48px;
+  padding: 8px 16px;
+  border-radius: 24px;
+  white-space: normal;
+}
+
+/* A card is already raised, so its buttons need one step more. */
+.serrin .device .button-list > .button:not(.primary) {
+  background: var(--line);
+}
+
+.button-word {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.serrin .button-list > .button[aria-busy='true'] {
+  cursor: progress;
+}
+
+.button-list > .button[aria-busy='true'] > * {
+  opacity: 0.6;
+}
+
+/* Laid over the button, so nothing changes size while it runs. */
+.button-list > .button[aria-busy='true']::after {
+  content: '';
+  position: absolute;
+  top: calc(50% - 9px);
+  right: 12px;
+  width: 18px;
+  height: 18px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .button-list > .button[aria-busy='true']::after {
+    animation: equipment-turn 0.9s linear infinite;
+  }
+}
+
+.button-row[data-editing] .button-list > .button:not(:disabled) {
+  outline: 2px dashed var(--mint);
+  outline-offset: -2px;
+}
+
+.button-hint {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.button-manage {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.serrin .button-manage > .button {
+  padding: 0 12px;
+  background: none;
+  font-size: 14px;
+}
+
+.room-dialog-body > .button-row .button-manage {
+  justify-content: center;
+}
+
+/* Questions */
+
+.serrin :is(.ask-dialog, .button-editor) {
+  margin: auto;
+}
+
+/* It opens in place, because its answers are measured against the press that opened it. */
+.serrin .ask-dialog[open] {
+  animation: ask-in 0.18s ease-out;
+}
+
+@keyframes ask-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.ask-dialog .panel-head {
+  padding: 18px 20px 0;
+}
+
+.ask-dialog h2 {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.ask-answers {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.serrin .ask-answers > .button {
+  min-height: 52px;
+  border-radius: 26px;
+}
+
+.ask-dialog[data-flip] [data-act='ask-confirm'] {
+  order: -1;
+}
+
+/* Editor. The heading keeps Save in reach while a touch keyboard covers the rest. */
+
+.serrin .button-editor {
+  width: min(940px, calc(100% - 24px));
+  max-width: none;
+  height: min(700px, calc(100dvh - 24px));
+  max-height: none;
+  overflow: hidden;
+}
+
+.editor-frame {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.editor-frame > .panel-head {
+  padding-bottom: 10px;
+}
+
+.serrin .editor-problem {
+  flex: none;
+  padding: 0 20px 10px;
+  color: var(--alert);
+  font-weight: 600;
+}
+
+.editor-body {
+  display: grid;
+  flex: 1;
+  align-content: start;
+  gap: 20px 32px;
+  min-height: 0;
+  padding: 4px 20px 24px;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scroll-padding-top: 4px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--idle) transparent;
+}
+
+.editor-group {
+  display: grid;
+  align-content: start;
+  gap: 16px;
+  min-width: 0;
+}
+
+.editor-field,
+.find {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+}
+
+.editor-check {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.editor-check input {
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  accent-color: var(--mint);
+  cursor: inherit;
+}
+
+.serrin .button-editor textarea.family-input {
+  height: auto;
+  min-height: 104px;
+  padding-block: 11px;
+  resize: vertical;
+  font-family: ui-monospace, monospace;
+}
+
+.serrin .button-editor .segmented button {
+  flex: 1;
+  min-height: 44px;
+}
+
+.icon-choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(46px, 1fr));
+  gap: 6px;
+}
+
+.serrin .icon-choice {
+  display: grid;
+  place-items: center;
+  min-height: 46px;
+  padding: 0;
+  border-radius: 14px;
+  background: var(--raised);
+}
+
+.serrin :is(.icon-choice, .verbs .button)[aria-pressed='true'] {
+  background: var(--mint-soft);
+  color: var(--on-mint-soft);
+  box-shadow: inset 0 0 0 2px var(--mint);
+}
+
+.find-list {
+  display: grid;
+}
+
+.serrin .find-item {
+  display: grid;
+  align-content: center;
+  width: 100%;
+  min-height: 52px;
+  padding: 6px 12px;
+  border-radius: 12px;
+  text-align: left;
+}
+
+.find-name,
+.find-detail {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.find-name {
+  font-weight: 600;
+}
+
+.find-detail {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.picked {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 8px 8px 14px;
+  border-radius: 18px;
+  background: var(--raised);
+}
+
+.picked > div {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.picked > div > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.verbs,
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.serrin .chip-target {
+  max-width: 100%;
+  white-space: normal;
+  text-align: left;
+}
+
+.serrin [data-act='button-delete'] {
+  justify-self: start;
+  color: var(--alert);
+}
+
+@media (hover: hover) {
+  .serrin :is(.icon-choice:not([aria-pressed='true']), .find-item):hover {
+    background: var(--line);
+  }
+}
+
+@container serrin (width >= 700px) {
+  .editor-body {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  }
+}
+
+/* A touch keyboard covers the page without resizing it. The spare room lets every field scroll clear. */
+@media (pointer: coarse) {
+  .serrin .button-editor {
+    height: calc(100dvh - 24px);
+  }
+
+  .editor-body {
+    padding-bottom: 50dvh;
+  }
+}

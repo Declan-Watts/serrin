@@ -1,7 +1,7 @@
-import type { Room, State } from '../types';
+import type { Circuit, Room, State } from '../types';
 import type { CardConfig, DeviceKey, RoomConfig } from './config';
 import {
-  climateBit, entityOf, fansOf, hasTarget, hasVolume, isClimateMode, isLockSettled, isReachable, modesOf, numberAttr,
+  climateBit, entityOf, fansOf, hasTarget, hasVolume, isClimateMode, isDimmable, isLockSettled, isReachable, modesOf, numberAttr,
   supports, textAttr, toCelsius, usesFahrenheit, type Hass, type HassEntity,
 } from './hass';
 
@@ -17,13 +17,68 @@ const isState = (entity: HassEntity | undefined, ...states: string[]): boolean =
 const isActive = (entity: HassEntity | undefined): boolean =>
   entity !== undefined && !isState(entity, 'off', 'standby', 'unavailable', 'unknown');
 
+/** A light and where the UI shows it: `key` is the room id, plus the circuit when the room has several. */
+export interface RoomLight {
+  readonly entity: string;
+  readonly key: string;
+  readonly name?: string;
+}
+
+/** Every light of a room, each entity once. An empty list means none, whatever `light` says. */
+export function lightsOf(room: RoomConfig): RoomLight[] {
+  const listed: NonNullable<RoomConfig['lights']> = room.lights ?? (room.light ? [{ id: room.light }] : []);
+  const unique = listed.filter(({ id }, index) => listed.findIndex((other) => other.id === id) === index);
+  return unique.map(({ id, name }, index) => ({
+    entity: id, name, key: unique.length > 1 ? `${room.id}:${index}` : room.id,
+  }));
+}
+
+type Lamp = Pick<Circuit, 'light' | 'brightness' | 'dimmable'>;
+
 /** Home Assistant drops brightness while a light is off, so the last known level is kept. */
-function toRoom(room: RoomConfig, hass: Hass, previous?: Room): Room {
-  const entity = entityOf(hass, room.light);
+function toLamp(id: string, hass: Hass, previous?: Partial<Lamp>): Lamp {
+  const entity = entityOf(hass, id);
   const light = isState(entity, 'on');
   const level = numberAttr(entity, 'brightness');
   const brightness = !light ? previous?.brightness ?? 0 : level === undefined ? 100 : clamp(Math.round(level / 2.55), 1, 100);
-  return { id: room.id, name: room.name, mesh: room.mesh, light, brightness };
+  const dimmable = isReachable(entity) ? isDimmable(entity) : previous?.dimmable ?? false;
+  return { light, brightness, dimmable };
+}
+
+/** What a room with several circuits shows as a whole. While any is on, the others count as dark. */
+function summary(circuits: Circuit[]): Lamp & { circuits: Circuit[] } {
+  const light = circuits.some((circuit) => circuit.light);
+  const total = circuits.reduce((sum, circuit) => sum + (circuit.light || !light ? circuit.brightness : 0), 0);
+  return {
+    circuits, light,
+    brightness: clamp(Math.round(total / circuits.length), light ? 1 : 0, 100),
+    dimmable: circuits.some((circuit) => circuit.dimmable),
+  };
+}
+
+function toRoom(room: RoomConfig, hass: Hass, previous?: Room): Room {
+  const lights = lightsOf(room);
+  const place = { id: room.id, name: room.name, mesh: room.mesh };
+  const [first] = lights;
+  if (!first) return { ...place, light: false, brightness: 0, dimmable: false, circuits: [] };
+  if (lights.length === 1) return { ...place, ...toLamp(first.entity, hass, previous) };
+  return {
+    ...place,
+    ...summary(lights.map(({ entity, name }, index) => ({
+      id: String(index),
+      name: name ?? textAttr(entityOf(hass, entity), 'friendly_name')
+        ?? entity.slice(entity.indexOf('.') + 1).replaceAll('_', ' '),
+      ...toLamp(entity, hass, previous?.circuits?.[index]),
+    }))),
+  };
+}
+
+/** A room acts as one only while all of its lights can, so a missing circuit makes it unavailable too. */
+function missingLights(room: RoomConfig, hass: Hass): string[] {
+  const lights = lightsOf(room);
+  const missing = lights.filter(({ entity }) => !isReachable(entityOf(hass, entity))).map(({ key }) => key);
+  if (lights.length && !missing.length) return [];
+  return [...new Set([room.id, ...missing])].map((key) => `light:${key}`);
 }
 
 type ClimateDetails = Pick<State,
@@ -102,14 +157,17 @@ export function toState(config: CardConfig, hass: Hass, previous?: State): State
       ...(isReachable(media) && !hasVolume(media) ? ['volume'] : []),
       ...(solar === undefined ? ['solar'] : []),
       ...(usage === undefined ? ['usage'] : []),
-      ...config.rooms.filter((room) => hasNoState(room.light)).map((room) => `light:${room.id}`),
+      ...config.rooms.flatMap((room) => missingLights(room, hass)),
     ],
   };
 }
 
 const deviceFields = ['climate', 'target', 'fan', 'playing', 'volume', 'blinds', 'vacuum', 'tv'] as const;
 type DeviceField = (typeof deviceFields)[number];
-/** A value that may be shown before it is reported. The lock is left out on purpose. */
+/**
+ * A value that may be shown before it is reported. The lock is left out on purpose. Lights use the
+ * `key` from `lightsOf`.
+ */
 export type Field = DeviceField | `light:${string}` | `level:${string}`;
 /** `climate` holds the mode, or true for "on" while the mode is not known. */
 export type Value = boolean | number | string;
@@ -123,8 +181,10 @@ export const meets = (now: Value | undefined, wanted: Value | undefined): boolea
 export function readField(state: State, field: Field): Value | undefined {
   if (field === 'climate') return state.mode ?? state.climate;
   if (isDeviceField(field)) return state[field];
-  const room = state.rooms.find(({ id }) => field === `light:${id}` || field === `level:${id}`);
-  return field.startsWith('light:') ? room?.light : room?.brightness;
+  const [kind, roomId, circuitId] = field.split(':');
+  const room = state.rooms.find(({ id }) => id === roomId);
+  const lamp = circuitId === undefined ? room : room?.circuits?.find(({ id }) => id === circuitId);
+  return kind === 'light' ? lamp?.light : lamp?.brightness;
 }
 
 export function withField(state: State, field: Field, value: Value): State {
@@ -134,13 +194,18 @@ export function withField(state: State, field: Field, value: Value): State {
     return { ...state, climate: value !== 'off', mode: isClimateMode(value) ? value : undefined, action: undefined };
   }
   if (isDeviceField(field)) return { ...state, [field]: value };
+  const [kind, roomId, circuitId] = field.split(':');
+  const set = <T extends Room | Circuit>(lamp: T): T => (kind === 'level'
+    ? { ...lamp, brightness: Number(value) }
+    // As in `toLamp`, a light that is on without a known level counts as full.
+    : { ...lamp, light: value === true, brightness: value === true ? lamp.brightness || 100 : lamp.brightness });
   return {
     ...state,
     rooms: state.rooms.map((room) => {
-      if (field === `level:${room.id}`) return { ...room, brightness: Number(value) };
-      if (field !== `light:${room.id}`) return room;
-      // As in `toRoom`, a light that is on without a known level counts as full.
-      return { ...room, light: value === true, brightness: value === true ? room.brightness || 100 : room.brightness };
+      if (room.id !== roomId) return room;
+      if (circuitId === undefined) return set(room);
+      if (!room.circuits) return room;
+      return { ...room, ...summary(room.circuits.map((circuit) => (circuit.id === circuitId ? set(circuit) : circuit))) };
     }),
   };
 }

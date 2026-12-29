@@ -1,4 +1,5 @@
 import { createElement } from 'lucide';
+import { HOLD_MS, movedBeyondTap } from '../scene/gestures';
 
 export type Icon = Parameters<typeof createElement>[0];
 type Attr = string | number | boolean | null | undefined;
@@ -199,37 +200,75 @@ export function segmented<T extends string>(
   };
 }
 
-/** Calls `onHold` after a steady press and swallows the click that follows it. */
+/** Only a short, steady press may produce a pointer click. Keyboard clicks always pass. */
 export function holdable(el: HTMLElement, onHold: () => void): void {
   let timer = 0;
-  let held = false;
-  let x = 0;
-  let y = 0;
-  const cancel = (): void => window.clearTimeout(timer);
-  el.addEventListener('pointerdown', (event) => {
-    if (event.button !== 0) return;
-    held = false;
-    x = event.clientX;
-    y = event.clientY;
+  let down: PointerEvent | undefined;
+  let tap = false;
+  const cancel = (): void => {
+    window.clearTimeout(timer);
+    down = undefined;
+  };
+  const hold = (): void => {
     cancel();
-    timer = window.setTimeout(() => {
-      held = true;
-      onHold();
-    }, 450);
+    onHold();
+  };
+  const moved = (event: PointerEvent): boolean => !!down &&
+    movedBeyondTap(event.clientX - down.clientX, event.clientY - down.clientY, event.pointerType);
+  el.addEventListener('pointerdown', (event) => {
+    cancel();
+    tap = false;
+    if (!event.isPrimary || event.button !== 0) return;
+    down = event;
+    timer = window.setTimeout(hold, HOLD_MS);
   });
   el.addEventListener('pointermove', (event) => {
-    if (Math.hypot(event.clientX - x, event.clientY - y) > 10) cancel();
+    if (moved(event)) cancel();
   });
-  for (const type of ['pointerup', 'pointercancel', 'pointerleave'] as const) el.addEventListener(type, cancel);
+  el.addEventListener('pointerup', (event) => {
+    if (!down || down.pointerId !== event.pointerId || moved(event)) return cancel();
+    if (event.timeStamp - down.timeStamp >= HOLD_MS) return hold();
+    tap = true;
+    cancel();
+  });
+  for (const type of ['pointercancel', 'pointerleave'] as const) el.addEventListener(type, cancel);
   el.addEventListener('contextmenu', (event) => event.preventDefault());
   el.addEventListener(
     'click',
     (event) => {
-      if (!held || event.detail === 0) return;
-      held = false;
+      if (tap || event.detail === 0) return;
       event.preventDefault();
       event.stopImmediatePropagation();
     },
     true,
   );
+}
+
+/**
+ * Closes a dialog when its backdrop is pressed, and keeps the press that opened it out of it. The home answers as a
+ * finger lifts, so the browser's click for that same press arrives afterwards, on whatever the dialog put under the
+ * finger. Only a press that starts inside counts. Clicks from the keyboard have no `detail` and always do.
+ * Returns the way to open it. Each opening starts afresh there, because the `close` event of the last one arrives late.
+ * `leave` runs for a press on the backdrop, for a dialog that must not lose what was typed.
+ */
+export function dismissable(el: HTMLDialogElement, leave: () => void = () => el.close()): () => void {
+  let own = false;
+  let pressed = false;
+  el.addEventListener('pointerdown', (event) => {
+    own = true;
+    pressed = event.target === el;
+  }, true);
+  el.addEventListener('click', (event) => {
+    if (event.detail && !own) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      return;
+    }
+    if (pressed && event.target === el) leave();
+    pressed = false;
+  }, true);
+  return () => {
+    own = pressed = false;
+    el.showModal();
+  };
 }

@@ -5,19 +5,24 @@ export interface Controls {
   held(id: string | null): void;
   hover(id: string | null): void;
   orbit(dx: number, dy: number): void;
-  slide(dx: number, dy: number): void;
+  slide(from: Touch, to: Touch): void;
   zoom(factor: number, x: number, y: number): void;
-  turn(radians: number): void;
+  /** Two fingers: how much they spread and turned, and where their middle was and is. */
+  pinch(factor: number, radians: number, from: Touch, to: Touch): void;
   dragging(on: boolean): void;
 }
-interface Touch { x: number; y: number }
-const HOLD = 480;
+export interface Touch { x: number; y: number }
+export const HOLD_MS = 480;
+export const movedBeyondTap = (dx: number, dy: number, pointerType: string): boolean =>
+  Math.hypot(dx, dy) >= (pointerType === 'mouse' ? 5 : 10);
 
 /** Tap, hold, drag, pinch and wheel. A press that moves is a drag and never a tap. */
-export function attachGestures(root: HTMLElement, c: Controls): () => void {
+export function attachGestures(root: HTMLElement, c: Controls, touchPan = false): () => void {
   const active = new Map<number, Touch>(), stop = new AbortController(), opt = { signal: stop.signal };
   let start: Touch = { x: 0, y: 0 }, room: string | null = null, timer = 0, check = 0, downAt = 0, moved = false, done = false, hoverFrame = 0, last: Touch = { x: 0, y: 0 };
-  const at = (e: MouseEvent): Touch => { const r = root.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+  // Measured when a press starts. Asking again for every move would make the page lay itself out each time.
+  let place = root.getBoundingClientRect();
+  const at = (e: MouseEvent): Touch => { if (!active.size) place = root.getBoundingClientRect(); return { x: e.clientX - place.left, y: e.clientY - place.top }; };
   const cancelHold = (): void => { clearTimeout(timer); cancelAnimationFrame(check); timer = 0; c.held(null); };
   const pageScrolls = (): boolean => { const d = document.scrollingElement; return !!d && d.scrollHeight > d.clientHeight + 2 && getComputedStyle(d).overflowY !== 'hidden'; };
   const touchMode = (): void => { root.style.touchAction = pageScrolls() ? 'pan-y' : 'none'; };
@@ -27,13 +32,13 @@ export function attachGestures(root: HTMLElement, c: Controls): () => void {
   root.addEventListener('pointerdown', (e) => {
     if (e.pointerType === 'mouse' && e.button > 2) return;
     const p = at(e); active.set(e.pointerId, p); touchMode();
-    if (active.size > 1) { moved = true; cancelHold(); return; }
+    if (active.size > 1) { moved = true; cancelHold(); c.dragging(true); c.hover(null); return; }
     start = p; moved = false; done = false; room = null;
     if (e.button !== 0) return;
     room = find(e, p); if (!room) return;
     const id = room; c.held(id); downAt = e.timeStamp;
     // Wait one more frame before opening. After a slow frame, queued moves arrive first and turn this into a drag.
-    timer = window.setTimeout(() => { check = requestAnimationFrame(() => { timer = 0; if (moved || done) return; done = true; c.held(null); c.press(id, true); }); }, HOLD);
+    timer = window.setTimeout(() => { check = requestAnimationFrame(() => { timer = 0; if (moved || done) return; done = true; c.held(null); c.press(id, true); }); }, HOLD_MS);
   }, opt);
 
   root.addEventListener('pointermove', (e) => {
@@ -45,15 +50,17 @@ export function attachGestures(root: HTMLElement, c: Controls): () => void {
     }
     if (active.size === 1) {
       if (!moved) {
-        if (Math.hypot(p.x - start.x, p.y - start.y) < (e.pointerType === 'mouse' ? 5 : 10)) return;
+        if (!movedBeyondTap(p.x - start.x, p.y - start.y, e.pointerType)) return;
         moved = true; cancelHold(); c.dragging(true); c.hover(null); root.setPointerCapture(e.pointerId);
       }
-      if (!done) { if (e.shiftKey || e.buttons & 6) c.slide(p.x - was.x, p.y - was.y); else c.orbit(p.x - was.x, p.y - was.y); }
+      if (!done) { if (e.shiftKey || e.buttons & 6 || (touchPan && e.pointerType === 'touch')) c.slide(was, p); else c.orbit(p.x - was.x, p.y - was.y); }
     } else if (active.size === 2) {
-      const other = [...active].find(([id]) => id !== e.pointerId)![1], a = Math.hypot(was.x - other.x, was.y - other.y), b = Math.hypot(p.x - other.x, p.y - other.y);
-      if (a > 8 && b > 8) c.zoom(b / a, (p.x + other.x) / 2, (p.y + other.y) / 2);
-      let turn = Math.atan2(p.y - other.y, p.x - other.x) - Math.atan2(was.y - other.y, was.x - other.x); turn = Math.atan2(Math.sin(turn), Math.cos(turn));
-      if (Math.abs(turn) < 0.5) c.turn(turn); c.slide((p.x - was.x) / 2, (p.y - was.y) / 2);
+      const [first, second] = active.values(), other = first === was ? second! : first!;
+      const x = was.x - other.x, y = was.y - other.y, u = p.x - other.x, v = p.y - other.y;
+      const a = Math.hypot(x, y), b = Math.hypot(u, v), near = a <= 8 || b <= 8;
+      // Signed screen-space angle, positive clockwise, including across the +/- pi seam.
+      const turn = near ? 0 : Math.atan2(x * v - y * u, x * u + y * v);
+      c.pinch(near ? 1 : b / a, Math.abs(turn) < 0.5 ? turn : 0, { x: (was.x + other.x) / 2, y: (was.y + other.y) / 2 }, { x: (p.x + other.x) / 2, y: (p.y + other.y) / 2 });
     }
     active.set(e.pointerId, p);
   }, opt);
@@ -63,7 +70,12 @@ export function attachGestures(root: HTMLElement, c: Controls): () => void {
     const waiting = timer !== 0; cancelHold();
     if (active.size) { moved = true; return; }
     c.dragging(false);
-    if (ok && waiting && !moved && !done && room) { done = true; c.press(room, e.timeStamp - downAt >= HOLD); }
+    if (ok && waiting && !moved && !done && room) {
+      const p = at(e);
+      if (movedBeyondTap(p.x - start.x, p.y - start.y, e.pointerType)) return;
+      done = true;
+      c.press(room, e.timeStamp - downAt >= HOLD_MS);
+    }
   };
   root.addEventListener('pointerup', (e) => finish(e, true), opt);
   root.addEventListener('pointercancel', (e) => finish(e, false), opt);

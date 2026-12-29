@@ -25,7 +25,7 @@ The demo uses a fictional five-room home, simulated devices and an illustrative 
 Use a current browser with WebGL 2 for the 3D view. A simpler floor plan is available when 3D is unavailable.
 
 1. Copy [serrin-card.js](https://github.com/Declan-Watts/serrin/releases/latest/download/serrin-card.js) to the `www` folder in your Home Assistant configuration directory. If you created that folder, restart Home Assistant.
-2. Enable Advanced mode in your profile. Under **Settings → Dashboards**, open the three-dot menu, choose **Resources** and add `/local/serrin-card.js?v=0.1.0` as a **JavaScript module**. Reload the dashboard.
+2. Enable Advanced mode in your profile. Under **Settings → Dashboards**, open the three-dot menu, choose **Resources** and add `/local/serrin-card.js?v=0.2.0` as a **JavaScript module**. Reload the dashboard.
 3. Add a **Manual** card. Replace the example light below with one of your own entity IDs.
 
 ```yaml
@@ -38,7 +38,18 @@ rooms:
 
 The built-in room IDs are `living`, `kitchen`, `bedroom`, `studio` and `bath`. You can start with any subset. A light group lets you control a whole room. The [complete example](docs/example.yaml) includes optional bindings for a thermostat, speakers, TV, blinds, vacuum, front door lock, solar and home power sensors.
 
+For a larger dashboard, start with the [nine-section example](docs/dashboard.yaml). It includes Home, Lights & TVs, Music, Power, Climate, Appliances, Cameras, Vacuum and Calendar. Replace the fictional IDs, remove any sections you don't use and review every command before connecting real devices. [The setup guide](docs/guide.html#dashboard) explains how to group lights and tag walls that lower when you rotate the model.
+
 The card uses the signed-in dashboard session and operates real devices. Keep only the bindings you want. A scene sends separate commands to the available devices, so it can partially complete. No scene operates the lock. See [security and privacy](SECURITY.md) before using a shared tablet.
+
+## Update Serrin
+
+Back up your dashboard YAML first. Embedded `modelData` models stay as they are, and 0.1.0 YAML keeps working unchanged.
+
+1. Download [serrin-card.js](https://github.com/Declan-Watts/serrin/releases/latest/download/serrin-card.js) and replace the copy in Home Assistant's `www` folder.
+2. Under **Settings → Dashboards**, open the three-dot menu, choose **Resources**, and change the end of the URL to `?v=0.2.0`.
+3. Reload every open dashboard once. A wall tablet left open needs a full page reload, otherwise it can show an error card.
+4. To add the new sections, copy what you want from [docs/dashboard.yaml](docs/dashboard.yaml) and replace the example entity IDs.
 
 ## Family calendar and lists
 

@@ -22,12 +22,14 @@ import {
 import type { State } from '../types';
 import { available, reading, type DeviceKey } from './availability';
 import { button, clamp, h, icon, kilowatts, percent, segmented, slider, text, toggle, type Icon, type Tone } from './dom';
-import { brightness, level, reachable, roomIcon, switchRoom, type Context, type Sync } from './room';
+import {
+  brightness, circuitList, groupLabel, level, powered, powerLabel, reachable, roomIcon, switchRoom, type Context, type Sync,
+} from './room';
 import { effects, plan, scenes, type Scene } from './scenes';
 import { sleeve } from './sleeve';
 import { climate } from './climate';
 
-export type PanelId = 'family' | 'rooms' | 'climate' | 'media' | 'energy' | 'devices' | 'scenes';
+export type PanelId = 'appliances' | 'cameras' | 'vacuum' | 'family' | 'rooms' | 'climate' | 'media' | 'energy' | 'devices' | 'scenes';
 
 export interface View {
   nodes: Node[];
@@ -71,15 +73,17 @@ export function sceneButton(ctx: Context, scene: Scene, detailed: boolean): { el
 function rooms(ctx: Context, state: State): View {
   const rows = state.rooms.map((room) => {
     const value = h('span', { class: 'room-level' });
-    const power = toggle(`${room.name} Lighting`, 'sun', (on) => switchRoom(ctx, room.id, on));
+    const power = toggle(powerLabel(room), 'sun', (on) => switchRoom(ctx, room.id, on));
     const dim = brightness(ctx, room, (next) => text(value, percent(next)));
+    const circuits = circuitList(ctx, room);
     const el = h(
       'li',
       { class: 'room-row', 'data-room': room.id },
       h('div', { class: 'row-main' }, icon(roomIcon(room)), h('span', { class: 'row-name' }, room.name), value, power.el),
       dim.el,
+      circuits && circuits.el,
     );
-    return { id: room.id, el, value, power, dim };
+    return { id: room.id, el, value, power, dim, circuits };
   });
   const allOff = scenes.find((scene) => scene.id === 'off');
   const off = button(
@@ -99,9 +103,12 @@ function rooms(ctx: Context, state: State): View {
         if (!room) continue;
         const live = reachable(next, room);
         row.el.toggleAttribute('data-on', live && room.light);
-        row.power.set(live ? room.light : null);
-        row.dim.set(live ? clamp(room.brightness, 0, 100) : null, room.light);
-        if (!live || !room.light) text(row.value, level(next, room));
+        row.power.el.hidden = room.circuits?.length === 0;
+        row.power.set(live ? powered(room) : null);
+        row.dim.el.hidden = room.dimmable === false || room.circuits !== undefined;
+        row.dim.set(live && !row.dim.el.hidden ? clamp(room.brightness, 0, 100) : null, room.light);
+        if (!live || !room.light || row.dim.el.hidden) text(row.value, groupLabel(next, room) ?? level(next, room));
+        row.circuits?.sync(next, room);
       }
       off.disabled = !next.rooms.some((room) => room.light && reachable(next, room));
     },

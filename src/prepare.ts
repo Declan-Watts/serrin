@@ -47,7 +47,7 @@ input.onchange = async () => {
     if (input.files?.[0] !== file) return;
     names = Array.from(checkModel(data, [])).sort();
     if (!names.length) {
-      status.textContent = 'Give each floor object a unique name using letters, digits, underscores or hyphens.';
+      status.textContent = 'No named floor meshes found in the default scene. Give each floor a unique name starting with a letter or number.';
       return;
     }
     const bytes = new Uint8Array(data);
@@ -59,6 +59,7 @@ input.onchange = async () => {
     form.hidden = false;
     status.textContent = 'Choose the floor object for each room you want to control.';
   } catch {
+    if (input.files?.[0] !== file) return;
     status.textContent = 'Use a self-contained GLB 2.0 with embedded textures and uncompressed geometry.';
   }
 };

@@ -87,9 +87,10 @@ export class Bridge {
     const before = this.#hass;
     this.#hass = hass;
     const changed = (id: string): boolean => entityOf(before, id) !== entityOf(hass, id);
+    const connectionChanged = (before.connected !== false) !== this.connected;
     const moved = this.#entities.some(changed) || usesFahrenheit(before) !== usesFahrenheit(hass);
     if (moved) this.#reported = toState(this.#config, hass, this.#reported);
-    if (!this.connected) return this.#cancelAll() || moved;
+    if (!this.connected) return this.#cancelAll() || moved || connectionChanged;
     for (const [field, { job, value, past }] of this.#intents) {
       const { entity } = job.step;
       if (!changed(entity)) continue;
@@ -99,7 +100,7 @@ export class Bridge {
         if (meets(now, value) || ![...past].some((old) => meets(now, old))) this.#intents.delete(field);
       }
     }
-    return moved;
+    return moved || connectionChanged;
   }
 
   /**
@@ -110,10 +111,11 @@ export class Bridge {
     if (this.#disposed || !this.connected) return Promise.resolve('waiting');
     const steps = planCommand(this.#config, this.#hass, this.state, command);
     if (!steps) return Promise.resolve('unavailable');
-    let result: Promise<Outcome> | undefined;
-    for (const step of steps) result = this.#start(step, result).done;
+    const jobs: Promise<Outcome>[] = [];
+    for (const step of steps) jobs.push(this.#start(step, step.independent ? undefined : jobs.at(-1)).done);
     this.#onChange();
-    return result ?? Promise.resolve('sent');
+    if (steps[0]?.independent) return Promise.all(jobs).then(all => all.find(outcome => outcome !== 'sent') ?? 'sent');
+    return jobs.at(-1) ?? Promise.resolve('sent');
   }
 
   /** Drops everything not sent yet. Call when the card goes away or gets another config. */

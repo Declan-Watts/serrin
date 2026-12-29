@@ -1,3 +1,4 @@
+import type { Dashboard } from '../dashboard/panels';
 import type { Family } from '../family';
 import type { Command, State } from '../types';
 
@@ -7,6 +8,7 @@ export interface Mounted {
 }
 export type MountInFrame = (
   initial: State, send: (command: Command) => void, reset: () => void, model?: ArrayBuffer, family?: Family,
+  dashboard?: Dashboard, data?: unknown,
 ) => Mounted;
 
 const READY = 'serrin-ready';

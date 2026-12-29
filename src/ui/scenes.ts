@@ -63,17 +63,25 @@ const lit = (state: State): Room[] => state.rooms.filter((room) => available(sta
 /** The parts of a scene this home can carry out right now. */
 export const effects = (scene: Scene, state: State): string[] =>
   scene.effects
-    .filter(([key]) => (key === 'light' ? lit(state).length > 0 : available(state, key)))
+    .filter(([key]) => key === 'light'
+      ? lit(state).some(room => scene.id !== 'movie' || room.dimmable !== false)
+      : available(state, key))
     // Without a volume to set, only the playback half of a media effect is left.
-    .map(([key, label]) => (key === 'media' && scene.volume !== undefined && !available(state, 'volume') ? 'Play' : label));
+    .map(([key, label]) => {
+      if (key === 'light' && scene.id === 'morning' && lit(state).every(room => room.dimmable === false)) return 'Lighting on';
+      return key === 'media' && scene.volume !== undefined && !available(state, 'volume') ? 'Play' : label;
+    });
 
 /** The commands still needed to reach a scene. An empty list means the home already matches it. */
 export function plan(scene: Scene, state: State, demo: boolean): Command[] {
   const commands: Command[] = [];
   for (const room of lit(state)) {
-    const want = scene.light(room, demo);
-    const level = want.on && Math.abs(want.brightness - room.brightness) > 1;
-    if (want.on !== room.light || level) commands.push({ type: 'light', id: room.id, ...want });
+    for (const lamp of room.circuits ?? [room]) {
+      const want = scene.light({ ...room, light: lamp.light, brightness: lamp.brightness }, demo);
+      const level = want.on && lamp.dimmable !== false && Math.abs(want.brightness - lamp.brightness) > 1;
+      if (want.on !== lamp.light || level)
+        commands.push({ type: 'light', id: room.id, ...(room.circuits && { circuit: lamp.id }), ...want });
+    }
   }
   if (scene.blinds !== undefined && available(state, 'blinds') && state.blinds !== scene.blinds)
     commands.push({ type: 'blinds', on: scene.blinds });

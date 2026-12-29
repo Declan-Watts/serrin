@@ -115,8 +115,8 @@ describe('state', () => {
     const { state } = new Bridge(parseConfig(base), home().hass);
     expect(state).toEqual({
       rooms: [
-        { id: 'living', name: 'Living room', mesh: 'living', light: true, brightness: 50 },
-        { id: 'studio', name: 'Studio', mesh: 'studio', light: false, brightness: 0 },
+        { id: 'living', name: 'Living room', mesh: 'living', light: true, brightness: 50, dimmable: true },
+        { id: 'studio', name: 'Studio', mesh: 'studio', light: false, brightness: 0, dimmable: false },
       ],
       night: true, climate: true, target: 21.5, playing: true, volume: 35, blinds: true,
       vacuum: false, locked: true, tv: false, solar: 2.45, usage: 1.2,
@@ -707,7 +707,7 @@ function glb(json: unknown): ArrayBuffer {
 }
 
 describe('model', () => {
-  const nodes = [{ name: 'attic' }];
+  const model = { nodes: [{ name: 'attic', mesh: 0 }], meshes: [{}], scenes: [{ nodes: [0] }] };
 
   test('accepts only plain .glb paths under /local/', () => {
     for (const path of ['/local/home.glb', '/local/serrin/home-1.2.glb', '/local/home.glb?v=3']) {
@@ -721,17 +721,36 @@ describe('model', () => {
   });
 
   test('requires a self-contained file with every room mesh', () => {
-    const embedded = { nodes, buffers: [{ byteLength: 0 }], images: [{ uri: 'data:image/png;base64,' }] };
+    const embedded = { ...model, buffers: [{ byteLength: 0 }], images: [{ uri: 'data:image/png;base64,' }] };
     expect(() => checkModel(glb(embedded), ['attic'])).not.toThrow();
-    expect(() => checkModel(glb({ nodes }), ['cellar'])).toThrow(messages.config);
+    expect(() => checkModel(glb(model), ['cellar'])).toThrow(messages.config);
     for (const json of [
-      { nodes, buffers: [{ uri: 'home.bin' }] },
-      { nodes, images: [{ uri: 'https://files.example/wall.png' }] },
-      { nodes, extensionsUsed: ['KHR_draco_mesh_compression'] },
+      { ...model, buffers: [{ uri: 'home.bin' }] },
+      { ...model, images: [{ uri: 'https://files.example/wall.png' }] },
+      { ...model, extensionsUsed: ['KHR_draco_mesh_compression'] },
       [],
     ]) expect(() => checkModel(glb(json), ['attic'])).toThrow(messages.model);
     expect(() => checkModel(new ArrayBuffer(4), [])).toThrow(messages.model);
-    expect(() => checkModel(glb({ nodes }).slice(0, -4), ['attic'])).toThrow(messages.model);
+    expect(() => checkModel(glb(model).slice(0, -4), ['attic'])).toThrow(messages.model);
+  });
+
+  test('offers only unique objects with geometry in the default scene', () => {
+    const data = glb({
+      scene: 1, scenes: [{ nodes: [0] }, { nodes: [1, 3, 4, 5, 6] }], meshes: [{}],
+      nodes: [
+        { name: 'unused', mesh: 0 }, { name: 'suite', children: [2] }, { name: 'floor', mesh: 0 },
+        { name: 'camera', camera: 0 }, { name: 'empty' }, { name: 'duplicate', mesh: 0 }, { name: 'duplicate' },
+      ],
+    });
+    expect([...checkModel(data, [])]).toEqual(['suite', 'floor']);
+    for (const name of ['camera', 'empty', 'unused', 'duplicate']) {
+      expect(() => checkModel(data, [name])).toThrow(messages.config);
+    }
+  });
+
+  test('the example is ready for both room mappings', async () => {
+    const data = await Bun.file('docs/two-rooms.glb').arrayBuffer();
+    expect([...checkModel(data, ['living', 'kitchen'])].sort()).toEqual(['kitchen', 'living']);
   });
 
   test('fetches from this origin without following redirects', async () => {
@@ -739,7 +758,7 @@ describe('model', () => {
     const seen: [string, RequestInit][] = [];
     const data = await loadModel('/local/home.glb', ['attic'], origin, signal, async (url, init) => {
       seen.push([url, init]);
-      return new Response(glb({ nodes }));
+      return new Response(glb(model));
     });
     expect(data.byteLength).toBeGreaterThan(20);
     expect(seen[0]?.[0]).toBe(`${origin}/local/home.glb`);
@@ -749,11 +768,11 @@ describe('model', () => {
   test('opens a model kept in the dashboard config', async () => {
     const { signal } = new AbortController();
     const rooms = [{ id: 'attic', light: 'light.example_attic' }];
-    const modelData = Buffer.from(glb({ nodes })).toString('base64');
+    const modelData = Buffer.from(glb(model)).toString('base64');
     // YAML block text can arrive with line breaks.
     const wrapped = `${modelData.slice(0, 40)}\n${modelData.slice(40)}\n`;
     const data = await openModel(parseConfig({ rooms, modelData: wrapped }), origin, signal);
-    expect(data).toEqual(glb({ nodes }));
+    expect(data).toEqual(glb(model));
     expect(() => parseConfig({ rooms, modelData, model: '/local/home.glb' })).toThrow(messages.config);
     expect(() => parseConfig({ rooms, modelData: 'aGVsbG8=' })).toThrow(messages.config);
     const broken = parseConfig({ rooms, modelData: `${modelData.slice(0, 20)}!!` });

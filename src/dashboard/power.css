@@ -1,0 +1,463 @@
+/* Power. Loads after ui.css and uses its tokens, buttons and segmented control. */
+
+.power {
+  --solar: #c27a00;
+  --battery: #0b8f7c;
+  --grid: #5b6fc4;
+  container: power / inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.serrin[data-time='night'] .power {
+  --solar: #c98a12;
+  --battery: #1fa78f;
+  --grid: #6f8fe0;
+}
+
+.power [data-source='solar'] { --tone: var(--solar); }
+.power [data-source='battery'] { --tone: var(--battery); }
+.power [data-source='grid'] { --tone: var(--grid); }
+.power [data-source='home'] { --tone: var(--text); }
+
+.power section {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.power h3 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+
+.power strong {
+  font-weight: 650;
+}
+
+/* Live flow. Rows without a meter collapse, and the spokes reach across whatever is left. */
+
+.power-diagram {
+  --gap: 20px;
+  display: grid;
+  grid-template-columns: minmax(104px, 120px) minmax(44px, 1fr) minmax(104px, 120px);
+  align-items: center;
+  row-gap: var(--gap);
+}
+
+.power-diagram > ul {
+  display: contents;
+}
+
+.power-node {
+  z-index: 1;
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  min-width: 0;
+  padding: 9px 10px 8px;
+  border: 1.5px solid var(--line);
+  border-radius: 16px;
+  background: var(--solid);
+  text-align: center;
+  transition: border-color 0.3s;
+}
+
+.power-node[data-active] {
+  border-color: var(--tone);
+}
+
+.power-node[data-source='solar'] { grid-area: 1 / 1 / auto / -1; justify-self: center; }
+.power-node[data-source='grid'] { grid-area: 2 / 1; max-width: 120px; }
+.power-node[data-source='home'] { grid-area: 2 / 3; max-width: 120px; }
+.power-node[data-source='battery'] { grid-area: 3 / 1 / auto / -1; justify-self: center; }
+
+.power-node:is([data-source='solar'], [data-source='battery']) {
+  min-width: 104px;
+  max-width: 100%;
+}
+
+.power-name {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.power-name span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.power-name svg {
+  color: var(--tone);
+}
+
+.power-metrics {
+  display: flex;
+  gap: 18px;
+}
+
+.power-metrics > span {
+  display: grid;
+}
+
+.power-metrics strong {
+  font-size: 17px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+/* Keeps its line when there is no direction to name, so the diagram holds still. */
+.power-word {
+  min-height: 1.35em;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.power-status {
+  max-width: 100%;
+  color: var(--muted);
+  font-size: 12.5px;
+  overflow-wrap: anywhere;
+}
+
+.power-hub {
+  grid-area: 2 / 2;
+  position: relative;
+  align-self: stretch;
+  min-height: 24px;
+}
+
+.power-hub::after {
+  content: '';
+  position: absolute;
+  top: calc(50% - 5px);
+  left: calc(50% - 5px);
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--solid);
+  border-radius: 50%;
+  background: var(--idle);
+}
+
+.power-spoke {
+  position: absolute;
+  overflow: hidden;
+  background: var(--line);
+}
+
+.power-spoke:is([data-source='grid'], [data-source='home']) {
+  top: calc(50% - 1px);
+  width: 50%;
+  height: 2px;
+}
+
+.power-spoke[data-source='home'] {
+  right: 0;
+}
+
+.power-spoke:is([data-source='solar'], [data-source='battery']) {
+  left: calc(50% - 1px);
+  width: 2px;
+  height: calc(50% + var(--gap));
+}
+
+.power-spoke[data-source='solar'] { bottom: 50%; }
+.power-spoke[data-source='battery'] { top: 50%; }
+
+.power-spoke[data-run]::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 0 -14px;
+  background: repeating-linear-gradient(90deg, var(--tone) 0 8px, transparent 8px 14px);
+}
+
+.power-spoke[data-run]:is([data-source='solar'], [data-source='battery'])::after {
+  inset: -14px 0 0;
+  background: repeating-linear-gradient(180deg, var(--tone) 0 8px, transparent 8px 14px);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .power-spoke[data-run]::after {
+    animation: power-across var(--pace, 1.8s) linear infinite;
+  }
+
+  .power-spoke[data-run]:is([data-source='solar'], [data-source='battery'])::after {
+    animation-name: power-down;
+  }
+
+  .power-spoke[data-run='back']::after {
+    animation-direction: reverse;
+  }
+
+  .power-history .icon-button[aria-busy='true'] svg {
+    animation: power-spin 0.9s 0.25s linear infinite;
+  }
+}
+
+@keyframes power-across {
+  to { transform: translateX(14px); }
+}
+
+@keyframes power-down {
+  to { transform: translateY(14px); }
+}
+
+@keyframes power-spin {
+  to { transform: rotate(1turn); }
+}
+
+/* Where home use comes from */
+
+.power-usage > p {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  color: var(--muted);
+}
+
+.power .power-figure {
+  color: var(--text);
+  font-size: 48px;
+  font-weight: 600;
+  letter-spacing: -0.06em;
+  line-height: 1;
+}
+
+.power-bar {
+  display: flex;
+  gap: 2px;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--raised);
+}
+
+.power-bar:has(> :not([hidden])) {
+  background: none;
+}
+
+.power-bar > span {
+  flex: 0 1 0;
+  min-width: 2px;
+  background: var(--tone);
+}
+
+.power-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  color: var(--muted);
+  font-size: 13.5px;
+}
+
+.power-key i {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 6px;
+  border-radius: 3px;
+  background: var(--tone);
+}
+
+.power-key b {
+  color: var(--text);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Totals since midnight */
+
+.power-today > ul {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.power-today li {
+  display: grid;
+  align-content: start;
+  gap: 1px;
+  min-width: 0;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--raised);
+}
+
+.power-today li > span {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.power-today li > strong {
+  font-size: 18px;
+  letter-spacing: -0.03em;
+}
+
+.power-net {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--muted);
+}
+
+.power-net strong {
+  color: var(--text);
+  font-size: 20px;
+  letter-spacing: -0.03em;
+}
+
+/* History */
+
+.power-history > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  margin: -8px -10px -8px 0;
+}
+
+.serrin .power-history .segmented button {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0 6px;
+}
+
+.power-history .segmented .word {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.serrin .power-history .segmented button[aria-pressed='true'] {
+  background: var(--solid);
+  box-shadow: 0 1px 3px rgb(17 22 20 / 0.16);
+}
+
+.power-notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 60px;
+  color: var(--muted);
+}
+
+.power-chart {
+  display: grid;
+  gap: 4px;
+  font-variant-numeric: tabular-nums;
+}
+
+.power-readout,
+.power-times {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--muted);
+}
+
+.power-readout strong {
+  color: var(--text);
+  font-size: 21px;
+  letter-spacing: -0.03em;
+}
+
+.power-axis,
+.power-times {
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.power-plot {
+  position: relative;
+  height: 132px;
+  border-radius: 4px;
+  cursor: crosshair;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.power-plot > svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.power-plot path {
+  fill: none;
+  vector-effect: non-scaling-stroke;
+}
+
+.power-plot .grid {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+
+.power-plot .area {
+  fill: var(--tone);
+  opacity: 0.1;
+}
+
+.power-plot .line {
+  stroke: var(--tone);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.power-guide,
+.power-dot {
+  position: absolute;
+  pointer-events: none;
+}
+
+.power-guide {
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  margin-left: -0.5px;
+  background: var(--idle);
+}
+
+.power-dot {
+  width: 12px;
+  height: 12px;
+  margin: -6px;
+  border: 2px solid var(--solid);
+  border-radius: 50%;
+  background: var(--tone);
+}
+
+/* Here for the keyboard and screen readers. The plot itself follows the pointer. */
+.power-plot input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.power-plot:has(input:focus-visible) {
+  outline: 2px solid var(--focus);
+  outline-offset: 4px;
+}

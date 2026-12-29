@@ -1,0 +1,284 @@
+/* Music and TVs. Loads after ui.css and uses its tokens, buttons and sliders. */
+
+.music,
+.music-pane {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.music {
+  gap: 14px;
+}
+
+.music-pane {
+  gap: 16px;
+}
+
+/* Heading */
+
+.music-head {
+  display: flex;
+  gap: 8px;
+}
+
+.music-head > [data-act='library'] {
+  flex: none;
+}
+
+.serrin .music-output {
+  flex: 1;
+  min-width: 0;
+}
+
+.music-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Artwork */
+
+.music-art {
+  display: grid;
+  place-items: center;
+  align-self: center;
+  width: min(100%, 220px);
+  aspect-ratio: 1;
+  border-radius: 18px;
+  background: var(--raised);
+  overflow: hidden;
+}
+
+.music-art img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.music-no-art {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 13.5px;
+}
+
+.music .track {
+  overflow-wrap: anywhere;
+}
+
+/* Seek, transport and volume */
+
+.music-times {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 13.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.music-seek .slider {
+  height: 34px;
+  border-radius: 11px;
+}
+
+.music-seek .slider-fill {
+  border-radius: 11px;
+}
+
+.music-seek .slider-fill::after {
+  top: 9px;
+  bottom: 9px;
+}
+
+.music-transport,
+.music-steps {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+
+.serrin .music-play.icon-button {
+  width: 60px;
+  height: 60px;
+  background: var(--text);
+  color: var(--solid);
+}
+
+@media (hover: hover) {
+  .serrin .music-play.icon-button.round:not(:disabled):hover {
+    background: var(--text);
+    color: var(--solid);
+  }
+
+  .serrin .music-row:not(:disabled):hover {
+    background: var(--raised);
+  }
+}
+
+/* Outputs */
+
+.serrin .music-list {
+  margin-inline: -8px;
+}
+
+.music-choice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.music-choice > .button {
+  flex: none;
+  margin-right: 8px;
+}
+
+.serrin .music-row {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  min-width: 0;
+  min-height: 52px;
+  padding: 6px 8px;
+  border-radius: 12px;
+  text-align: left;
+}
+
+.music-row > svg,
+.music-row .glyph svg {
+  color: var(--muted);
+}
+
+.music-row[aria-pressed='true'] svg {
+  color: var(--mint);
+}
+
+.music-confirm {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 8px;
+}
+
+/* Stations */
+
+.music-find {
+  position: relative;
+}
+
+.music-find > svg {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.serrin .music-search {
+  width: 100%;
+  min-width: 0;
+  height: 46px;
+  margin: 0;
+  padding: 0 13px 0 42px;
+  border: 1px solid var(--line);
+  border-radius: 23px;
+  background: var(--raised);
+  color: var(--text);
+  font: inherit;
+  /* Anything smaller makes iOS zoom in. */
+  font-size: 16px;
+  appearance: none;
+}
+
+.music-search::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+
+.music-stations {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
+  gap: 14px 10px;
+}
+
+.music-stations > li {
+  --sleeve: var(--mint);
+  min-width: 0;
+}
+
+.music-stations > li:nth-child(4n + 2) {
+  --sleeve: var(--focus);
+}
+
+.music-stations > li:nth-child(4n + 3) {
+  --sleeve: var(--alert);
+}
+
+.music-stations > li:nth-child(4n) {
+  --sleeve: var(--slate);
+}
+
+.serrin .music-station {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  width: 100%;
+  padding: 0;
+  border-radius: 16px;
+  text-align: left;
+}
+
+.music-sleeve {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 16px;
+  background: linear-gradient(145deg,
+    color-mix(in srgb, var(--sleeve) 14%, var(--solid)), color-mix(in srgb, var(--sleeve) 36%, var(--solid)));
+  color: var(--sleeve);
+}
+
+.music-station-name {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 13.5px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+/* Stays in the page while empty, so a screen reader hears it change. */
+.music-pane > [role='status']:empty {
+  margin-top: -16px;
+}
+
+/* TVs. The status line already says on or off. */
+
+.music-tvs .switch-word {
+  display: none;
+}
+
+.serrin .music-tvs .row-name {
+  display: block;
+}
+
+/* Phones and short cards keep the controls in view. */
+
+@container serrin (width < 900px) {
+  .music-art {
+    width: min(100%, 148px);
+  }
+}
+
+@container serrin (height < 500px) {
+  .music-art {
+    width: 96px;
+  }
+}

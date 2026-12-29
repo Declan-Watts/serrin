@@ -1,0 +1,102 @@
+# Fictional nine-section example. Replace every entity ID before installing.
+type: custom:serrin-card
+rooms:
+  - id: living
+    name: Living room
+    lights:
+      - { id: light.example_ceiling, name: Ceiling }
+      - { id: light.example_lamp, name: Reading lamp }
+  - id: kitchen
+    name: Kitchen
+    light: light.example_kitchen
+  - id: studio
+    name: Studio
+    lights: []
+# Omit equipmentPins to show light markers. Use [] for an unobstructed house.
+equipmentPins:
+  - { room: living, kind: heatpump }
+  - { room: kitchen, kind: fan, id: fan.example_vent }
+  # Appliances use dishwasher, dryer, washer, printer or appliance, and an id from dashboard.appliances.
+  - { room: kitchen, kind: dishwasher, id: sensor.example_dishwasher }
+devices:
+  climate: climate.example_thermostat
+  solar: sensor.example_generation
+  usage: sensor.example_consumption
+  night: sun.sun
+dashboard:
+  scenes: false
+  touchPan: true
+  assist: true
+  # Lets administrators add their own buttons from the screen. Home Assistant keeps them for every screen.
+  customButtons: true
+  home:
+    weather: weather.example
+    upcoming: true
+    doorbell: event.example_doorbell
+  tvs:
+    - { id: media_player.example_tv, name: Television }
+  music:
+    players: [media_player.example_cast, media_player.example_speaker]
+    remote: media_player.example_tv
+    radioCountry: CA
+  power:
+    solar: sensor.example_generation
+    home: sensor.example_consumption
+    grid: sensor.example_grid
+    battery: sensor.example_storage
+    charge: sensor.example_charge
+    generated: sensor.example_daily_solar
+    consumed: sensor.example_daily_usage
+    imported: sensor.example_daily_import
+    exported: sensor.example_daily_export
+    cost: sensor.example_daily_cost
+    credit: sensor.example_daily_credit
+  climate:
+    - fan.example_vent
+    - sensor.example_humidity
+  appliances:
+    - sensor.example_washer
+    - id: sensor.example_dishwasher
+      name: Dishwasher
+      labels: { idle: Ready, scheduled: Scheduled }
+      progress: sensor.example_dishwasher_progress
+      readings:
+        - { id: sensor.example_dishwasher_left, name: Time left }
+        - id: input_datetime.example_dishwasher_start
+          name: Starts
+          show: [{ id: input_datetime.example_dishwasher_start, future: true }]
+      buttons:
+        - name: Run now
+          icon: play
+          primary: true
+          confirm: true
+          action: button.press
+          target: button.example_dishwasher_start
+          show: [{ id: sensor.example_dishwasher, is: [idle, finished] }]
+          when: [{ id: binary_sensor.example_dishwasher_door, is: 'off', hint: Close the door first. }]
+        - name: Run at 11 pm
+          icon: clock
+          action: script.example_dishwasher_tonight
+          data: { start: '23:00' }
+          show: [{ id: input_datetime.example_dishwasher_start, future: false }]
+        - name: Cancel start
+          icon: cancel
+          action: script.example_dishwasher_cancel
+          show: [{ id: input_datetime.example_dishwasher_start, future: true }]
+  cameras:
+    - { id: camera.example_entry, name: Front step }
+  vacuum:
+    device: vacuum.example_robot
+    map: image.example_map
+    readings: [sensor.example_battery, sensor.example_filter]
+  shortcuts:
+    living: [media, climate]
+    kitchen: [appliances, family]
+    studio: [vacuum]
+family:
+  calendar: calendar.example_family
+  extra: calendar.example_school
+  dinners: calendar.example_dinners
+  timeZone: America/Toronto
+  shopping: todo.example_shopping
+  chores: todo.example_chores

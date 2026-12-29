@@ -1,0 +1,401 @@
+/* Home cards, above the lights. Loads after ui.css and uses its tokens and buttons. */
+
+.dashboard-home,
+.home-strip {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.home-slot {
+  display: flex;
+  flex: none;
+}
+
+.serrin .home-card {
+  position: relative;
+  flex: none;
+  min-width: 0;
+  border: 1px solid var(--edge-light);
+  border-radius: 17px;
+  background: var(--surface);
+  box-shadow: var(--shade);
+  -webkit-backdrop-filter: blur(16px) saturate(115%);
+  backdrop-filter: blur(16px) saturate(115%);
+}
+
+/* Weather and dinner */
+
+.serrin .home-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  padding: 6px 12px 6px 14px;
+  text-align: left;
+}
+
+.home-row > svg,
+.home-icon {
+  color: var(--muted);
+}
+
+.home-row > svg {
+  margin-left: auto;
+}
+
+.home-degrees {
+  font-size: 19px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+}
+
+.home-degrees:empty {
+  display: none;
+}
+
+.home-word {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.home-text {
+  display: grid;
+  min-width: 0;
+}
+
+.home-text > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.home-text strong {
+  font-weight: 600;
+}
+
+.home-small {
+  color: var(--muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Plans */
+
+.home-agenda {
+  display: grid;
+  gap: 6px;
+  padding: 12px 14px;
+}
+
+.home-agenda h2 {
+  font: inherit;
+}
+
+.serrin .home-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* The whole card opens the calendar. A press must not scale the button, or this area would shrink under it. */
+.home-title::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 17px;
+}
+
+.serrin .home-title:active:not(:disabled) {
+  scale: none;
+}
+
+.serrin .home-title:focus-visible {
+  outline: none;
+}
+
+.home-title:focus-visible::after {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.home-note {
+  color: var(--muted);
+  font-size: 13.5px;
+}
+
+.home-note:empty {
+  display: none;
+}
+
+.serrin .home-agenda > .button {
+  position: relative;
+  z-index: 1;
+  justify-self: start;
+}
+
+.home-plans {
+  display: grid;
+  gap: 8px;
+}
+
+/* Doorbell */
+
+.serrin .home-bell {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 10px;
+  padding: 6px 6px 10px 14px;
+  background: var(--solid);
+}
+
+.home-bell .home-icon {
+  color: var(--mint);
+}
+
+.serrin .home-bell > .button {
+  grid-column: 1 / -1;
+  margin-right: 8px;
+}
+
+/* Weather details, in the room dialog's frame */
+
+.home-weather .reading {
+  justify-content: flex-start;
+  gap: 14px;
+}
+
+.home-weather .home-word {
+  font-size: 19px;
+}
+
+.home-facts {
+  display: grid;
+  gap: 10px;
+}
+
+.home-facts > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.home-facts dt {
+  color: var(--muted);
+}
+
+.home-facts dd {
+  margin: 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.serrin .home-weather .segmented button {
+  flex: 1 1 0;
+  padding: 0 4px;
+}
+
+@media (hover: hover) {
+  .serrin .home-row:not(:disabled):hover,
+  .serrin .home-agenda:has(.home-title:hover) {
+    background: var(--solid);
+  }
+}
+
+/* With these cards there is less height for the lights, so on a shorter screen the column scrolls as one. */
+
+@container serrin (width >= 900px) and (500px <= height < 860px) {
+  .quick:has(> .dashboard-home) {
+    margin-left: -10px;
+    padding: 0 0 8px 10px;
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--idle) transparent;
+  }
+
+  .quick:has(> .dashboard-home) .quick-lights {
+    flex: none;
+    min-height: 0;
+  }
+
+  .quick:has(> .dashboard-home) .quick-rooms {
+    flex: none;
+    overflow: visible;
+  }
+
+  .home-plans li:nth-child(n + 3) {
+    display: none;
+  }
+}
+
+@container serrin (height < 500px) {
+  .dashboard-home,
+  .home-strip {
+    gap: 8px;
+  }
+
+  .home-plans li:nth-child(n + 2) {
+    display: none;
+  }
+}
+
+/* Portrait tablets and phones: one row that scrolls sideways, with only the next plan */
+
+@container serrin (width < 900px) and (height >= 500px) {
+  .dashboard-home {
+    gap: 0;
+  }
+
+  .home-strip {
+    flex-direction: row;
+    gap: 8px;
+    padding: 4px var(--edge);
+    overflow: auto hidden;
+    scrollbar-width: none;
+  }
+
+  .home-slot {
+    flex: 1 0 auto;
+  }
+
+  .serrin :is(.home-row, .home-agenda) {
+    flex: 1 0 auto;
+    width: auto;
+    max-width: min(68cqw, 320px);
+    height: 48px;
+    min-height: 0;
+    padding: 0 14px;
+    border-radius: 24px;
+  }
+
+  .home-agenda {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .home-title span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .home-title::after {
+    border-radius: 24px;
+  }
+
+  .home-agenda:has(li) .home-note,
+  .home-plans li:nth-child(n + 2) {
+    display: none;
+  }
+
+  .home-plans {
+    min-width: 0;
+  }
+
+  .home-text {
+    line-height: 1.2;
+  }
+
+  .serrin .home-agenda > .button {
+    margin-right: -12px;
+    padding: 0 12px;
+  }
+
+  .serrin .home-bell {
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    margin: 4px var(--edge);
+    padding: 6px 6px 6px 14px;
+  }
+
+  .serrin .home-bell > .button {
+    grid-column: 3;
+    grid-row: 1;
+    margin: 0;
+  }
+
+  .home-bell > .icon-button {
+    grid-column: 4;
+    grid-row: 1;
+  }
+}
+
+/* Short and narrow, where the column is only 148px wide */
+
+@container serrin (height < 500px) and (width < 700px) {
+  .serrin .home-row {
+    gap: 7px;
+    padding-inline: 10px;
+  }
+
+  .home-row > svg {
+    display: none;
+  }
+
+  .home-agenda {
+    padding: 10px;
+  }
+
+  .serrin .home-bell {
+    padding-left: 10px;
+  }
+
+  .serrin .home-bell > .button {
+    gap: 6px;
+    margin-right: 4px;
+    padding: 0 8px;
+    font-size: 13px;
+  }
+}
+
+.serrin .bar .visual-time {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 13px;
+  min-height: 44px;
+  border-radius: 24px;
+  border: 1px solid var(--edge-light);
+  background: var(--surface);
+  box-shadow: var(--shade);
+  white-space: nowrap;
+}
+
+.serrin .home-weather { width: min(420px, calc(100% - 24px)); }
+.home-weather .room-dialog-body { grid-template-columns: minmax(0, 1fr); }
+.sky-options { display: grid; gap: 8px; }
+.sky-options h3 { font-size: 15px; font-weight: 650; margin: 0; }
+.sky-options p { color: var(--muted); font-size: 13px; line-height: 1.4; }
+.sky-options .segmented { display: flex; min-width: 0; }
+.sky-options .segmented button { font-size: 14px; min-width: 0; min-height: 44px; }
+.period-options { display: grid; gap: 6px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.serrin .period-options .button { justify-content: flex-start; gap: 10px; padding-inline: 13px; min-height: 46px; }
+.period-options [data-period=auto] { grid-column: 1 / -1; }
+.period-options small { margin-left: auto; font-size: 14px; }
+.serrin .period-options .button[aria-pressed=true] { background: var(--mint-soft); color: var(--on-mint-soft); }
+.serrin .equipment-list [data-selected] { background: var(--mint-soft); color: var(--on-mint-soft); border-radius: 14px; }
+
+@container serrin (width < 460px) {
+  .serrin .bar .visual-time { padding: 0 10px; gap: 6px; font-size: 14px; }
+  .serrin .home-weather .segmented button { padding: 0 1px; font-size: 13px; }
+}
+@container serrin (width < 365px) {
+  .visual-time > svg { display: none; }
+  .home-weather .room-dialog-body > :not(.panel-head) { margin-inline: 12px; }
+}
+
+@media (pointer: coarse) {
+  .serrin .home-card { -webkit-backdrop-filter: none; backdrop-filter: none; }
+}

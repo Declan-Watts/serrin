@@ -10,6 +10,7 @@ const sources = {
   shopping: 'todo.example_shopping',
   chores: 'todo.example_chores',
 };
+const planned = { ...sources, extra: 'calendar.example_shared', dinners: 'calendar.example_dinners', library: 'example_recipes' };
 
 interface Options {
   family?: unknown;
@@ -29,7 +30,7 @@ function open(options: Options = {}) {
   };
   const entity = { state: options.state ?? '1', attributes: { supported_features: options.features ?? 127 } };
   let hass: Hass = {
-    states: Object.fromEntries([...Object.values(sources), 'todo.example_private'].map((id) => [id, entity])),
+    states: Object.fromEntries([...Object.values(sources), planned.extra, planned.dinners, 'todo.example_private'].map((id) => [id, entity])),
     connected: options.connected,
     callService: (...call) => reply('service', ...call),
     callApi: (...call) => reply('api', ...call),
@@ -144,6 +145,163 @@ describe('calendar', () => {
   });
 });
 
+describe('editing', () => {
+  const stored = {
+    uid: 'e1', summary: 'Swim', description: 'Private note', location: 'Private place', rrule: null, recurrence_id: null,
+    start: { dateTime: '2026-06-02T09:00:20-04:00' }, end: { dateTime: '2026-06-02T10:00:00-04:00' },
+  };
+  const read = async (options: Options) => {
+    const result = open(options);
+    const [event] = await result.family.events('2026-06-02', '2026-06-02');
+    if (!event) throw new Error('Expected an event');
+    result.calls.length = 0;
+    return { ...result, event };
+  };
+
+  test('keeps the note, place and exact start while changing the rest', async () => {
+    const { calls, event, family } = await read({ answer: [stored] });
+    expect(event).toEqual({ id: 'e1', title: 'Swim', day: '2026-06-02', time: '09:00', endDay: '2026-06-02', endTime: '10:00' });
+    await family.updateEvent(event, { ...event, title: ' Dive ', endTime: '11:30' });
+    expect(calls.map(([kind]) => kind)).toEqual(['api', 'ws']);
+    expect(calls[1]).toEqual(['ws', {
+      type: 'calendar/event/update', entity_id: sources.calendar, uid: 'e1',
+      event: {
+        summary: 'Dive', dtstart: '2026-06-02T13:00:20.000Z', dtend: '2026-06-02T15:30:00.000Z',
+        description: 'Private note', location: 'Private place',
+      },
+    }]);
+  });
+
+  test('can turn a timed event into an all-day one', async () => {
+    const { calls, event, family } = await read({ answer: [stored] });
+    await family.updateEvent(event, { title: 'Swim', day: '2026-06-02', endDay: '2026-06-03' });
+    expect(calls[1]?.[1]).toMatchObject({ event: { dtstart: '2026-06-02', dtend: '2026-06-04' } });
+  });
+
+  test('never offers or saves a recurring event', async () => {
+    for (const series of [{ rrule: 'FREQ=DAILY' }, { recurrence_id: '20260602T130000Z' }, { uid: null }]) {
+      const { calls, event, family } = await read({ answer: [{ ...stored, ...series }] });
+      expect(event.id).toBeUndefined();
+      expect(await failure(family.updateEvent({ ...event, id: 'e1' }, { ...event, title: 'Dive' }))).toBe(messages.rejected);
+      expect(calls.some(([kind]) => kind === 'ws')).toBe(false);
+    }
+  });
+
+  test('refuses a change that would overwrite a newer one', async () => {
+    const later = { ...stored, summary: 'Swim gala' };
+    for (const answer of [[later], [], [stored, stored], [stored, { ...stored, recurrence_id: '20260602T130000Z' }]]) {
+      const { calls, event, family, change } = await read({ answer: [stored] });
+      change({ callApi: async () => answer });
+      expect(await failure(family.updateEvent(event, { ...event, title: 'Dive' }))).toBe(messages.rejected);
+      expect(calls).toEqual([]);
+    }
+  });
+
+  test('needs the calendar to support editing, and a way to send it', async () => {
+    const { calls, event, family } = await read({ answer: [stored], features: 1 });
+    expect([family.canAdd('calendar'), family.canEdit('calendar')]).toEqual([true, false]);
+    expect(await failure(family.updateEvent(event, { ...event, title: 'Dive' }))).toBe(messages.unavailable);
+    expect(calls).toEqual([]);
+    const silent = await read({ answer: [stored] });
+    silent.change({ callWS: undefined });
+    expect(await failure(silent.family.updateEvent(silent.event, { ...silent.event, title: 'Dive' }))).toBe(messages.unavailable);
+  });
+});
+
+describe('more calendars', () => {
+  const dinner = {
+    uid: 'd1', summary: 'Soup', description: 'recipe:soup', start: { date: '2026-06-02' }, end: { date: '2026-06-03' },
+  };
+
+  test('reads and writes only the named calendars', async () => {
+    expect(open().family.calendars).toEqual(['calendar']);
+    expect(open().family.recipes).toBeUndefined();
+    const { calls, family } = open({ family: planned, answer: [{ ...dinner, description: null }] });
+    expect(family.tabs).toEqual(['calendar', 'todo', 'shopping', 'chores']);
+    expect(family.calendars).toEqual(['calendar', 'extra', 'dinners']);
+    expect(await family.events('2026-06-02', '2026-06-02', 'extra')).toEqual([
+      { id: 'd1', calendar: 'extra', title: 'Soup', day: '2026-06-02', endDay: '2026-06-02' },
+    ]);
+    expect(String(calls[0]?.[2])).toStartWith(`calendars/${planned.extra}?`);
+    await family.addEvent({ calendar: 'extra', title: 'Fair', day: '2026-06-05', endDay: '2026-06-05' });
+    expect(calls[1]?.[3]).toEqual({ entity_id: planned.extra, summary: 'Fair', start_date: '2026-06-05', end_date: '2026-06-06' });
+    expect(await failure(open().family.events('2026-06-02', '2026-06-02', 'extra'))).toBe(messages.unavailable);
+  });
+
+  test('dinners show their recipe, and unusual entries stay read-only', async () => {
+    const { family } = open({
+      family: planned,
+      answer: [
+        dinner,
+        { ...dinner, uid: 'd2', description: 'other-recipe:pie' },
+        { ...dinner, uid: 'd3', description: 'Private note' },
+        { ...dinner, uid: 'd4', location: 'Private place' },
+        { ...dinner, uid: 'd5', end: { date: '2026-06-04' } },
+        { ...dinner, uid: 'd6', status: 'cancelled' },
+      ],
+    });
+    const meals = await family.events('2026-06-02', '2026-06-02', 'dinners');
+    expect(meals.map(({ id, recipe }) => [id, recipe])).toEqual([
+      ['d1', 'soup'], ['d2', 'pie'], [undefined, undefined], [undefined, 'soup'], [undefined, 'soup'],
+    ]);
+    expect(JSON.stringify(meals)).not.toContain('Private');
+  });
+
+  test('plans one dinner a day and clears the recipe when it is taken away', async () => {
+    const empty = open({ family: planned, answer: [] });
+    const meal: FamilyEvent = { calendar: 'dinners', title: 'Soup', day: '2026-06-02', endDay: '2026-06-02', recipe: 'soup' };
+    await empty.family.addEvent(meal);
+    expect(empty.calls.at(-1)).toEqual(['service', 'calendar', 'create_event', {
+      entity_id: planned.dinners, summary: 'Soup', start_date: '2026-06-02', end_date: '2026-06-03', description: 'recipe:soup',
+    }, undefined, false]);
+
+    const { calls, family } = open({ family: planned, answer: [dinner] });
+    expect(await failure(family.addEvent(meal))).toBe(messages.rejected);
+    for (const bad of [{ endDay: '2026-06-03' }, { time: '18:00' }, { recipe: 'Not a slug' }]) {
+      expect(await failure(family.addEvent({ ...meal, ...bad }))).toBe(messages.rejected);
+    }
+    expect(calls).toHaveLength(1);
+    await family.updateEvent({ ...meal, id: 'd1' }, { ...meal, title: 'Leftovers', recipe: undefined });
+    expect(calls.at(-1)?.[1]).toMatchObject({
+      entity_id: planned.dinners, uid: 'd1', event: { summary: 'Leftovers', dtstart: '2026-06-02', dtend: '2026-06-03', description: '' },
+    });
+  });
+
+  test('reads the recipe library, with this week first', async () => {
+    const value = {
+      v: 1, week: ['soup', 'gone'],
+      recipes: {
+        pie: { name: 'Pie', items: [['Flour', true], ['Leeks', false], 'odd', [' ', false]] },
+        soup: { name: 'Soup' }, blank: { name: ' ' }, 'Bad id': { name: 'Odd' },
+      },
+    };
+    const { calls, family, change } = open({ family: planned, answer: { value } });
+    expect(await family.recipes?.()).toEqual([
+      { id: 'soup', name: 'Soup', ingredients: [] },
+      { id: 'pie', name: 'Pie', ingredients: [{ name: 'Flour', pantry: true }, { name: 'Leeks', pantry: false }] },
+    ]);
+    expect(calls).toEqual([['ws', { type: 'frontend/get_system_data', key: 'example_recipes' }]]);
+    change({ callWS: async () => ({ value: null }) });
+    expect(await family.recipes?.()).toEqual([]);
+    change({ callWS: async () => ({ value: { v: 2, recipes: {} } }) });
+    expect(await failure(family.recipes?.() ?? Promise.resolve())).toBe(messages.unavailable);
+  });
+
+  test('a named time zone replaces the one in the browser', async () => {
+    const { calls, family } = open({
+      family: { ...planned, timeZone: 'Europe/Paris' },
+      answer: [{ uid: 'e1', summary: 'Call', start: { dateTime: '2026-06-01T22:30:00Z' }, end: { dateTime: '2026-06-01T23:00:00Z' } }],
+    });
+    expect(await family.events('2026-06-02', '2026-06-02')).toEqual([
+      { id: 'e1', title: 'Call', day: '2026-06-02', time: '00:30', endDay: '2026-06-02', endTime: '01:00' },
+    ]);
+    expect(new URLSearchParams(String(calls[0]?.[2]).split('?')[1]).get('start')).toBe('2026-06-01T22:00:00.000Z');
+    const skipped: FamilyEvent = { title: 'Swim', day: '2026-03-29', time: '02:30', endDay: '2026-03-29', endTime: '04:00' };
+    expect(await failure(family.addEvent(skipped))).toBe(messages.rejected);
+    expect(calls).toHaveLength(1);
+  });
+});
+
 describe('lists', () => {
   test('reads status and due date but never descriptions', async () => {
     const { calls, family } = open({
@@ -239,13 +397,29 @@ describe('limits', () => {
 
   test('waits while disconnected and uses the newest hass afterwards', async () => {
     const { calls, family, change } = open({ connected: false, answer: { items: [] } });
+    expect(family.available('todo')).toBe(false);
     expect(family.canAdd('todo')).toBe(false);
     expect(await failure(family.items('todo'))).toBe(messages.waiting);
     expect(await failure(family.addItem('todo', 'Milk'))).toBe(messages.waiting);
     expect(calls).toEqual([]);
     change({ connected: true });
+    expect(family.available('todo')).toBe(true);
     expect(family.canAdd('todo')).toBe(true);
     expect(await family.items('todo')).toEqual([]);
+  });
+
+  test('discards calendar and list replies if access disappears while reading', async () => {
+    const { family, change } = open({ features: 0 });
+    expect(family.available('calendar')).toBe(true);
+    expect(family.canAdd('calendar')).toBe(false);
+    change({ callWS: async () => ({ items: [] }), callApi: async () => [] });
+    const calendar = failure(family.events('2026-06-01', '2026-06-01'));
+    const shopping = failure(family.items('shopping'));
+    change({ states: {} });
+    expect(family.available('calendar')).toBe(false);
+    expect(family.available('shopping')).toBe(false);
+    expect(await calendar).toBe(messages.unavailable);
+    expect(await shopping).toBe(messages.unavailable);
   });
 
   test('a request cut off by a lost connection or a closed card reports waiting', async () => {
@@ -267,6 +441,9 @@ test('the card notices permission changes without fetching calendar or list cont
   const states = { [sources.shopping]: { state: '2', attributes: { supported_features: 5 } } };
   const hass: Hass = { states, async callService() { throw new Error('Unexpected write'); } };
   const bridge = new Bridge(config, hass);
+  expect(bridge.setHass({ ...hass, connected: false })).toBe(true);
+  expect(bridge.setHass({ ...hass, connected: false })).toBe(false);
+  expect(bridge.setHass(hass)).toBe(true);
   expect(bridge.setHass({ ...hass, states: { ...states, [sources.todo]: states[sources.shopping] } })).toBe(false);
   const limited = { state: '2', attributes: { supported_features: 0 } };
   expect(bridge.setHass({ ...hass, states: { [sources.shopping]: limited } })).toBe(true);

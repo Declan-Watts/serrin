@@ -136,7 +136,7 @@ export class HouseView implements View {
       const b = room.brightness / 100;
       this.lampGoal[at] = room.light ? 0.16 + 0.84 * Math.pow(Math.min(1, Math.max(0, b)), 1.25) : 0;
     }
-    this.goal.day = state.night ? 0 : 1; this.goal.blinds = state.blinds ? 1 : 0; this.goal.tv = state.tv ? 1 : 0; this.goal.playing = state.playing ? 1 : 0; this.goal.robot = state.vacuum ? 1 : 0;
+    this.goal.day = state.night ? 0 : state.period === 'morning' ? 0.76 : state.period === 'evening' ? 0.55 : 1; this.goal.blinds = state.blinds ? 1 : 0; this.goal.tv = state.tv ? 1 : 0; this.goal.playing = state.playing ? 1 : 0; this.goal.robot = state.vacuum ? 1 : 0;
     this.air.set(airflow(state));
     if (now || this.still) this.settle();
   }

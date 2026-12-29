@@ -8,11 +8,20 @@ export interface HassEntity {
 export interface Hass {
   readonly states: Readonly<Record<string, HassEntity | undefined>>;
   readonly connected?: boolean;
-  readonly config?: { readonly unit_system?: { readonly temperature?: string } };
+  readonly user?: { readonly is_admin?: boolean };
+  /** By domain, then by service. */
+  readonly services?: Readonly<Record<string, Readonly<Record<string, {
+    readonly name?: string;
+    /** Set when the service can answer. It must be asked for the answer unless that is optional. */
+    readonly response?: { readonly optional?: boolean };
+  } | undefined>> | undefined>>;
+  readonly config?: { readonly time_zone?: string; readonly unit_system?: { readonly temperature?: string } };
   /** Home Assistant shows its own error toast unless `notifyOnError` is false. */
   callService(
     domain: string, service: string, data: Record<string, unknown>, target?: undefined, notifyOnError?: boolean,
+    returnResponse?: boolean,
   ): Promise<unknown>;
+  fetchWithAuth?(path: string, init?: RequestInit): Promise<Response>;
   /** REST, with a path relative to `/api/`. */
   callApi?(method: 'GET', path: string): Promise<unknown>;
   callWS?(message: { readonly type: string } & Readonly<Record<string, unknown>>): Promise<unknown>;
@@ -46,6 +55,9 @@ function listAttr(entity: HassEntity, name: string): readonly unknown[] {
   const value = entity.attributes[name];
   return Array.isArray(value) ? value : [];
 }
+
+export const isDimmable = (entity: HassEntity): boolean =>
+  listAttr(entity, 'supported_color_modes').some(mode => typeof mode === 'string' && mode !== 'onoff' && mode !== 'unknown');
 
 /** Home Assistant `supported_features` bits. */
 export const climateBit = { target: 1, fan: 8, off: 128, on: 256 } as const;

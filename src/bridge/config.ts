@@ -1,3 +1,6 @@
+import { dashboardIds, parseDashboard, type DashboardConfig } from '../dashboard/config';
+import { parsePins } from '../dashboard/environment';
+import { entities } from '../dashboard/shared';
 import type { FamilyTab } from '../family';
 import { messages } from './messages';
 import { isModelData, isModelPath } from './model';
@@ -7,6 +10,7 @@ export interface RoomConfig {
   readonly name: string;
   readonly mesh: string;
   readonly light: string;
+  readonly lights?: readonly { id: string; name?: string }[];
 }
 
 /** Domains each optional device binding accepts. Anything else is refused. */
@@ -33,13 +37,14 @@ const familyDomains = {
   chores: 'todo',
 } as const satisfies Record<FamilyTab, string>;
 
-export type FamilyConfig = Readonly<Partial<Record<FamilyTab, string>>>;
+export type FamilyConfig = Readonly<Partial<Record<FamilyTab | 'dinners' | 'extra' | 'library' | 'recipePrefix' | 'timeZone', string>>>;
 
 export interface CardConfig {
   readonly rooms: readonly RoomConfig[];
   readonly devices: DeviceConfig;
   /** Left out unless at least one source is named. */
   readonly family?: FamilyConfig;
+  readonly dashboard?: DashboardConfig;
   /** Path under /local/. Home Assistant serves that folder without sign-in. */
   readonly model?: string;
   /** Base64 GLB kept in the dashboard config, which needs sign-in to read. */
@@ -51,7 +56,7 @@ export interface CardConfig {
 export const defaultRooms = ['living', 'kitchen', 'bedroom', 'studio', 'bath'] as const;
 
 const MAX_ROOMS = 64;
-const roomKeys = new Set(['id', 'name', 'mesh', 'light']);
+const roomKeys = new Set(['id', 'name', 'mesh', 'light', 'lights']);
 /** Also the characters three.js leaves alone in node names, so names survive loading. */
 const slug = /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/;
 const entityId = /^([a-z0-9_]+)\.[a-z0-9_]+$/;
@@ -72,7 +77,11 @@ function isEntity(value: unknown, domains: readonly string[]): value is string {
 
 function parseRoom(value: unknown, customModel: boolean): RoomConfig {
   if (!isFields(value)) throw new Error(messages.rooms);
-  const { id, light } = value;
+  const { id } = value;
+  if (value.light !== undefined && value.lights !== undefined) throw new Error(messages.config);
+  const lights = value.lights === undefined ? undefined :
+    Array.isArray(value.lights) && !value.lights.length ? [] : entities(value.lights, ['light'], 16);
+  const light = lights ? lights[0]?.id ?? '' : value.light;
   if (id === undefined || light === undefined) throw new Error(messages.rooms);
   const name = value.name ?? id;
   const mesh = value.mesh ?? id;
@@ -81,12 +90,12 @@ function parseRoom(value: unknown, customModel: boolean): RoomConfig {
     typeof id !== 'string' || !slug.test(id) ||
     typeof mesh !== 'string' || !slug.test(mesh) ||
     typeof name !== 'string' || !name.trim() || name.length > 80 ||
-    !isEntity(light, ['light'])
+    !(lights && light === '') && !isEntity(light, ['light'])
   ) throw new Error(messages.config);
   if (!customModel && (mesh !== id || !defaultRooms.some((room) => room === id))) {
     throw new Error(messages.config);
   }
-  return { id, name: name.trim(), mesh, light };
+  return { id, name: name.trim(), mesh, light: light as string, ...(lights ? { lights } : {}) };
 }
 
 function parseDevices(value: unknown): DeviceConfig {
@@ -103,11 +112,24 @@ function parseDevices(value: unknown): DeviceConfig {
 function parseFamily(value: unknown): FamilyConfig | undefined {
   if (value === undefined || value === null) return undefined;
   if (!isFields(value)) throw new Error(messages.config);
-  const family: Partial<Record<FamilyTab, string>> = {};
+  const family: Partial<Record<keyof FamilyConfig, string>> = {};
   for (const [key, entity] of Object.entries(value)) {
-    if (!isFamilyTab(key) || !isEntity(entity, [familyDomains[key]])) throw new Error(messages.config);
+    if (typeof entity !== 'string') throw new Error(messages.config);
+    if (key === 'timeZone') {
+      try { new Intl.DateTimeFormat('en', { timeZone: entity }); } catch { throw new Error(messages.config); }
+    } else if (key === 'recipePrefix') {
+      if (!/^[a-z0-9]{1,32}-$/.test(entity)) throw new Error(messages.config);
+    } else if (key === 'library') {
+      if (!/^[a-z][a-z0-9_]{0,63}$/.test(entity)) throw new Error(messages.config);
+    } else if (key === 'extra' || key === 'dinners') {
+      if (!isEntity(entity, ['calendar'])) throw new Error(messages.config);
+    } else if (!isFamilyTab(key) || !isEntity(entity, [familyDomains[key]])) throw new Error(messages.config);
     family[key] = entity;
   }
+  if (family.recipePrefix && !family.dinners) throw new Error(messages.config);
+  if ((family.extra || family.dinners) && !family.calendar || family.library && !family.dinners) throw new Error(messages.config);
+  const calendars = [family.calendar, family.dinners, family.extra].filter(Boolean);
+  if (new Set(calendars).size !== calendars.length) throw new Error(messages.config);
   return Object.keys(family).length ? family : undefined;
 }
 
@@ -115,7 +137,7 @@ function parseFamily(value: unknown): FamilyConfig | undefined {
  * Validates untrusted YAML. Throws with a message Home Assistant shows on its error card.
  * Extra top-level keys are ignored because Home Assistant adds its own (grid_options, visibility).
  */
-export function parseConfig(value: unknown): CardConfig {
+export function parseConfig(value: unknown, suppliedModel = false): CardConfig {
   if (!isFields(value)) throw new Error(messages.config);
   const { model, modelData, height } = value;
   if (model !== undefined && !isModelPath(model)) throw new Error(messages.config);
@@ -127,17 +149,23 @@ export function parseConfig(value: unknown): CardConfig {
   }
   if (!Array.isArray(value.rooms) || value.rooms.length === 0) throw new Error(messages.rooms);
   if (value.rooms.length > MAX_ROOMS) throw new Error(messages.config);
-  const customModel = model !== undefined || modelData !== undefined;
+  const customModel = suppliedModel || model !== undefined || modelData !== undefined;
   const rooms = value.rooms.map((room: unknown) => parseRoom(room, customModel));
   for (const key of ['id', 'mesh'] as const) {
     if (new Set(rooms.map((room) => room[key])).size !== rooms.length) throw new Error(messages.config);
   }
-  return {
-    rooms, devices: parseDevices(value.devices), family: parseFamily(value.family), model, modelData, height,
-  };
+  const devices = parseDevices(value.devices), dashboard = parseDashboard(value.dashboard);
+  if (value.equipmentPins !== undefined) {
+    if (!dashboard) throw new Error(messages.config);
+    dashboard.equipmentPins = parsePins(value.equipmentPins, rooms.map(room => room.id), devices.climate, dashboard.climate,
+      dashboard.appliances);
+  }
+  return { rooms, devices, family: parseFamily(value.family), dashboard, model, modelData, height };
 }
 
 /** Observe Family permission changes too. Items and events still load only on request. */
 export function configuredEntities(config: CardConfig): string[] {
-  return [...new Set([...config.rooms.map((room) => room.light), ...Object.values(config.devices), ...Object.values(config.family ?? {})])];
+  const { library, timeZone, recipePrefix, ...sources } = config.family ?? {};
+  const lights = config.rooms.flatMap(room => room.lights?.map(item => item.id) ?? [room.light]);
+  return [...new Set([...lights, ...Object.values(config.devices), ...Object.values(sources), ...dashboardIds(config.dashboard)])];
 }

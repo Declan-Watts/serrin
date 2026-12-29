@@ -1,3 +1,4 @@
+import { cardAssets } from './assets';
 import { exampleModel } from './example';
 import { lighting } from './lighting';
 import { mkdir } from 'node:fs/promises';
@@ -8,20 +9,7 @@ process.chdir(here);
 const root = 'docs/demo';
 const dist = 'docs/downloads';
 await mkdir(dist, { recursive:true });
-const css = (await Promise.all(['src/ui.css', 'src/ui/climate.css', 'src/ui/family.css'].map(path => Bun.file(path).text()))).join('\n');
-const url = async (name: string, mime: string) =>
-  'data:' + mime + ';base64,' + Buffer.from(await Bun.file('docs/brand/' + name).arrayBuffer()).toString('base64');
-const [mark, font] = await Promise.all([url('mark.svg', 'image/svg+xml'), url('dm-sans.woff2', 'font/woff2')]);
-const assets: Bun.BunPlugin = {
-  name: 'embedded-card-assets',
-  setup(build) {
-    build.onResolve({filter: /^serrin-assets$/}, () => ({path:'assets',namespace:'serrin'}));
-    build.onLoad({filter: /.*/,namespace:'serrin'}, () => ({
-      loader:'js',
-      contents: Object.entries({css,mark,font}).map(([key,value]) => 'export const '+key+'='+JSON.stringify(value)+';').join('\n'),
-    }));
-  },
-};
+const { css, assets } = await cardAssets();
 const credits = await Bun.file('THIRD_PARTY.md').text();
 const banner = '/*! Serrin | Apache-2.0 | Copyright Serrin contributors\n' + credits.replaceAll('*/', '* /') + '\n*/';
 for (const [entry, destination] of [

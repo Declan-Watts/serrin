@@ -43,12 +43,75 @@
   opacity: 0.55;
 }
 
+.family-tabs,
+.family-pane:not([data-family-view='calendar']),
+.family :is(.family-editor, .family-dinner) {
+  width: 100%;
+  max-width: 680px;
+  margin-inline: auto;
+}
+
+/* A touch keyboard covers the page without resizing it. The spare room lets every field and Save scroll clear. */
+@media (pointer: coarse) {
+  .family :is(.family-editor, .family-dinner) {
+    padding-bottom: 50cqh;
+  }
+
+  .family-editor .family-input,
+  .family-dinner .family-input {
+    scroll-margin-block: 28px 72px;
+  }
+}
+
+/* Counts */
+
+.family-count {
+  display: inline-block;
+  min-width: 20px;
+  padding: 0 6px;
+  border-radius: 10px;
+  background: var(--mint-soft);
+  color: var(--on-mint-soft);
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+  line-height: 20px;
+  text-align: center;
+}
+
+.family h4 .family-count {
+  margin-left: 8px;
+  vertical-align: 1px;
+}
+
+.family-unseen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: pre;
+}
+
 /* Tabs */
+
+.family-tab-bar {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--solid);
+  /* The event and list rows extend 8px past the text column on each side. */
+  margin-inline: -10px;
+  padding: 6px 10px;
+}
+
+.serrin .family-range .segmented button { min-height: 44px; }
 
 .serrin .family-tabs button {
   flex: 1 1 auto;
   min-width: 0;
-  min-height: 40px;
+  min-height: 44px;
   padding: 0 6px;
 }
 
@@ -240,7 +303,63 @@
   text-decoration-color: currentColor;
 }
 
-/* Week */
+.family-group {
+  display: flex;
+  align-items: center;
+  min-height: 28px;
+  margin-bottom: -6px;
+}
+
+.serrin .family-completed {
+  align-self: start;
+}
+
+/* A preview opens the list. Only the list itself contains checkboxes. */
+
+.family-day-head > svg, .family-task-link > svg { color: var(--slate); }
+
+.serrin .family-task-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 7px 6px;
+  border-radius: 10px;
+  text-align: left;
+}
+
+.family-task-link:hover { background: var(--raised); }
+
+/* Week and month */
+
+.family-columns {
+  display: grid;
+  gap: 16px;
+}
+
+.family-range {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.serrin .family-range .segmented button[aria-pressed='true'] {
+  background: var(--solid);
+  box-shadow: 0 1px 3px rgb(17 22 20 / 0.16);
+}
+
+.family-weekdays {
+  margin-bottom: -8px;
+  text-align: center;
+}
+
+.serrin .family-week[data-month] .family-day {
+  min-height: 48px;
+  padding: 4px 0;
+}
 
 .family-week {
   display: grid;
@@ -284,6 +403,45 @@
   background: currentColor;
 }
 
+/* A ring, so a dinner never looks like one more event. */
+.family-dots i[data-dinner] {
+  background: none;
+  box-shadow: inset 0 0 0 1.25px currentColor;
+}
+
+/* Event names take over from the dots once a day is wide enough to read them. */
+.family-chips {
+  display: none;
+  gap: 3px;
+  width: 100%;
+  min-width: 0;
+  font-size: 12px;
+  line-height: 18px;
+  text-align: left;
+}
+
+.family-chips > span {
+  overflow: hidden;
+  padding: 0 6px;
+  border-radius: 6px;
+  background: var(--mint-soft);
+  color: var(--on-mint-soft);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.family-chips > [data-more] {
+  background: none;
+  color: inherit;
+}
+
+.family-chips > [data-dinner] {
+  background: none;
+  box-shadow: inset 0 0 0 1px currentColor;
+  color: inherit;
+}
+
 .family-day[aria-current='date'] .family-date {
   color: var(--mint);
 }
@@ -302,12 +460,29 @@
 }
 
 @media (hover: hover) {
-  .serrin :is(.family-item:not(:disabled), .family-day:not([aria-pressed='true'])):hover {
+  .serrin :is(.family-item:not(:disabled), .family-day:not([aria-pressed='true']), button.family-event:not(:disabled, [data-selected])):hover {
     background: var(--raised);
   }
 }
 
 /* Agenda */
+
+.serrin .family-events {
+  display: grid;
+  gap: 6px;
+  margin-inline: 0;
+}
+
+.family-events .family-event {
+  padding-inline: 12px;
+  background: var(--raised);
+}
+
+@media (hover: hover) {
+  .serrin .family-events button.family-event:not(:disabled, [data-selected]):hover {
+    background: var(--line);
+  }
+}
 
 .serrin .family-day-head .button {
   padding: 0 14px;
@@ -326,7 +501,26 @@
   border-radius: 12px;
 }
 
-.family-event[data-selected] {
+.serrin button.family-event {
+  width: 100%;
+  min-height: 44px;
+  text-align: left;
+}
+
+.serrin button.family-event:has(> svg) {
+  grid-template-columns: 70px minmax(0, 1fr) auto;
+}
+
+.serrin button.family-event:disabled {
+  opacity: 1;
+}
+
+.family-event > svg {
+  align-self: center;
+  color: var(--muted);
+}
+
+.serrin .family-event[data-selected] {
   background: var(--mint-soft);
   color: var(--on-mint-soft);
 }
@@ -336,7 +530,7 @@
 }
 
 /* The highlight already shows where focus went. */
-.serrin .family-event:focus {
+.serrin li.family-event:focus {
   outline: none;
 }
 
@@ -349,6 +543,19 @@
 .family-event-title {
   overflow-wrap: anywhere;
   font-weight: 600;
+}
+
+/* Dinners and coming up */
+
+.family-more {
+  display: grid;
+  gap: 4px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.serrin .family-ingredients {
+  display: grid;
 }
 
 /* Editor */
@@ -389,6 +596,62 @@
   gap: 8px;
 }
 
+.family-times {
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+}
+
+/* An all-day event has no time beside the date. */
+.family-times > :has(+ [hidden]) {
+  grid-column: 1 / -1;
+}
+
+.family-actions > :has(+ [hidden]) {
+  grid-column: 1 / -1;
+}
+
+/* Tablets and wall screens */
+
+@container family (width >= 640px) {
+  @container serrin (height >= 600px) {
+    .serrin .family-day {
+      align-content: start;
+      min-height: 132px;
+      padding: 8px 6px;
+    }
+
+    .serrin .family-week[data-month] .family-day {
+      min-height: 100px;
+      padding: 6px 4px;
+    }
+
+    .family-dots {
+      display: none;
+    }
+
+    .family-chips {
+      display: grid;
+    }
+  }
+}
+
+@container family (width >= 860px) {
+  .family-columns:has(> :last-child > :not([hidden])) {
+    grid-template-columns: minmax(0, 1fr) minmax(260px, 320px);
+    gap: 32px;
+  }
+
+  .family-columns > :first-child:has(.family-week:not([data-month]):not(.family-weekdays)) {
+    align-self: start;
+    position: sticky;
+    top: 62px;
+  }
+
+  .family-columns > :last-child > :first-child {
+    padding-top: 0;
+    border-top: 0;
+  }
+}
+
 /* Phones */
 
 /* Keep the save action in view, even when the end time needs correcting. */
@@ -403,7 +666,7 @@
     grid-column: 1 / -1;
   }
 
-  .family-editor > .family-field:has([type='date']) {
+  .family-editor > .family-name {
     grid-column: 1;
   }
 
@@ -421,8 +684,16 @@
 
 @container family (width < 330px) {
   .serrin .family-tabs button {
-    padding: 0 3px;
-    font-size: 13px;
+    gap: 3px;
+    padding: 0 2px;
+    font-size: 12.5px;
+  }
+
+  .family-tabs .family-count {
+    min-width: 16px;
+    padding: 0 4px;
+    font-size: 11px;
+    line-height: 16px;
   }
 
   .serrin .family-head .icon-button {

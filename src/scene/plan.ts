@@ -4,7 +4,66 @@ import { ANCHORS, buildHouse, EXTENT, FLOORS, ROOMS, STUDIO } from './house';
 import { Kit } from './kit';
 import { TEXTURE_SIZE, type TextureSheet } from './textures';
 
-export interface PlanRoom { id: string; x0: number; z0: number; x1: number; z1: number }
+interface Point { x: number; z: number }
+export interface PlanRoom {
+  id: string; x0: number; z0: number; x1: number; z1: number;
+  outline?: readonly Point[]; anchor?: Point; name?: string;
+}
+
+function contains(r: PlanRoom, x: number, z: number): boolean {
+  if (x < r.x0 || x > r.x1 || z < r.z0 || z > r.z1) return false;
+  const points = r.outline;
+  if (!points) return true;
+  let inside = false, a = points[points.length - 1]!;
+  for (const b of points) {
+    if ((a.z > z) !== (b.z > z) && x < a.x + (b.x - a.x) * (z - a.z) / (b.z - a.z)) inside = !inside;
+    a = b;
+  }
+  return inside;
+}
+
+function floorArea(r: PlanRoom): number {
+  if (!r.outline) return (r.x1 - r.x0) * (r.z1 - r.z0);
+  let sum = 0, a = r.outline[r.outline.length - 1]!;
+  for (const b of r.outline) { sum += a.x * b.z - b.x * a.z; a = b; }
+  return Math.abs(sum) / 2;
+}
+
+/** When the middle falls outside a concave room, try the spans between successive corners. */
+function centre(r: PlanRoom): Point {
+  if (r.anchor && contains(r, r.anchor.x, r.anchor.z)) return r.anchor;
+  let best = { x: (r.x0 + r.x1) / 2, z: (r.z0 + r.z1) / 2 };
+  if (!r.outline || contains(r, best.x, best.z)) return best;
+  const rows = [...new Set(r.outline.map((p) => p.z))].sort((a, b) => a - b);
+  let score = 0;
+  for (let i = 1; i < rows.length; i++) {
+    const z = (rows[i - 1]! + rows[i]!) / 2, xs: number[] = [];
+    let a = r.outline[r.outline.length - 1]!;
+    for (const b of r.outline) {
+      if ((a.z > z) !== (b.z > z)) xs.push(a.x + (b.x - a.x) * (z - a.z) / (b.z - a.z));
+      a = b;
+    }
+    xs.sort((a, b) => a - b);
+    for (let j = 1; j < xs.length; j += 2) {
+      const area = (xs[j]! - xs[j - 1]!) * (rows[i]! - rows[i - 1]!);
+      if (area > score) { score = area; best = { x: (xs[j]! + xs[j - 1]!) / 2, z }; }
+    }
+  }
+  return best;
+}
+
+/** Test the horizontal label against each wall in screen axes, including re-entrant corners. */
+function fits(points: readonly Point[], at: Point, w: number, h: number, c: number, s: number): boolean {
+  const last = points[points.length - 1]!;
+  let x = (last.x - at.x) * c - (last.z - at.z) * s, y = (last.x - at.x) * s + (last.z - at.z) * c;
+  for (const p of points) {
+    const u = (p.x - at.x) * c - (p.z - at.z) * s, v = (p.x - at.x) * s + (p.z - at.z) * c;
+    if (Math.min(x, u) <= w && Math.max(x, u) >= -w && Math.min(y, v) <= h && Math.max(y, v) >= -h &&
+        Math.abs(x * v - y * u) <= w * Math.abs(v - y) + h * Math.abs(u - x)) return false;
+    x = u; y = v;
+  }
+  return true;
+}
 
 /**
  * The floor plan used when there is no 3D. The built-in house is drawn from above by a small
@@ -13,12 +72,16 @@ export interface PlanRoom { id: string; x0: number; z0: number; x1: number; z1: 
 export class FloorPlan {
   readonly canvas = document.createElement('canvas');
   private readonly rooms: PlanRoom[]; private art: HTMLCanvasElement | null = null;
-  private state: State | null = null; private width = 1; private height = 1; private ratio = 1;
+  private readonly traced: boolean;
+  private readonly labelWidths = new Map<string, number>();
+  private readonly lit = new Set<string>();
+  private state: State | null = null; private width = 1; private height = 1; private left = 0; private ratio = 1;
   private size = 1; private x = 0; private y = 0; private turned = 0; private over: string | null = null;
   private readonly area: { x0: number; z0: number; x1: number; z1: number };
 
   constructor(private readonly own: PlanRoom[] | null, state: State, sheet: TextureSheet | null) {
-    this.rooms = own ?? [];
+    this.traced = !!own?.some((r) => r.outline?.length);
+    this.rooms = this.traced ? own!.map((r) => ({ ...r, anchor: centre(r) })).sort((a, b) => floorArea(a) - floorArea(b)) : own ?? [];
     if (own?.length) { const a = { x0: Math.min(...own.map((r) => r.x0)), z0: Math.min(...own.map((r) => r.z0)), x1: Math.max(...own.map((r) => r.x1)), z1: Math.max(...own.map((r) => r.z1)) }, m = Math.max(a.x1 - a.x0, a.z1 - a.z0) * 0.04; this.area = { x0: a.x0 - m, z0: a.z0 - m, x1: a.x1 + m, z1: a.z1 + m }; }
     else { this.area = { x0: EXTENT.x0, z0: EXTENT.z0, x1: EXTENT.x1, z1: EXTENT.z1 }; if (sheet) this.art = paint(sheet); }
     this.apply(state);
@@ -26,32 +89,74 @@ export class FloorPlan {
 
   apply(state: State): void {
     this.state = state;
+    if (this.traced) {
+      this.lit.clear();
+      for (const room of state.rooms) if (room.light) this.lit.add(room.id);
+    }
     if (!this.own) { this.rooms.length = 0; for (const [at, x0, z0, x1, z1] of FLOORS) { const r = state.rooms.find((q) => q.mesh === ROOMS[at] || q.id === ROOMS[at]); if (r) this.rooms.push({ id: r.id, x0, z0, x1, z1 }); } }
     this.draw();
   }
   hover(id: string | null): void { if (id !== this.over) { this.over = id; this.draw(); } }
-  resize(w: number, h: number): void { this.width = Math.max(1, w); this.height = Math.max(1, h); this.ratio = Math.min(2, devicePixelRatio || 1); this.canvas.width = Math.round(this.width * this.ratio); this.canvas.height = Math.round(this.height * this.ratio); this.draw(); }
+  /** Call when the font has arrived. */
+  relabel(): void { this.labelWidths.clear(); this.draw(); }
+  /** `left` is the width of whatever stands over the left edge, which the rooms keep clear of until they are moved. */
+  resize(w: number, h: number, left = 0): void { this.left = left; this.width = Math.max(1, w); this.height = Math.max(1, h); this.ratio = Math.min(2, devicePixelRatio || 1); this.canvas.width = Math.round(this.width * this.ratio); this.canvas.height = Math.round(this.height * this.ratio); this.draw(); }
   fit(): void { this.size = 1; this.x = this.y = 0; this.turned = 0; this.draw(); }
-  zoom(k: number, px = this.width / 2, py = this.height / 2): void { const next = Math.min(5, Math.max(0.6, this.size * k)), f = next / this.size; this.x = (this.x - (px - this.width / 2)) * f + px - this.width / 2; this.y = (this.y - (py - this.height / 2)) * f + py - this.height / 2; this.size = next; this.bound(); this.draw(); }
+  zoom(k: number, px = this.middle, py = this.height / 2): void { const next = Math.min(5, Math.max(0.6, this.size * k)), f = next / this.size; this.x = (this.x - (px - this.middle)) * f + px - this.middle; this.y = (this.y - (py - this.height / 2)) * f + py - this.height / 2; this.size = next; this.bound(); this.draw(); }
   slide(dx: number, dy: number): void { this.x += dx; this.y += dy; this.bound(); this.draw(); }
+  /** Two fingers. The floor under their middle stays under it. */
+  pinch(factor: number, radians: number, from: { x: number; y: number }, to: { x: number; y: number }): void {
+    const old = this.view(), a = from.x - this.middle - this.x, b = from.y - this.height / 2 - this.y, x = (a * old.c + b * old.s) / old.k + old.cx, z = (b * old.c - a * old.s) / old.k + old.cz;
+    this.size = Math.min(5, Math.max(0.6, this.size * factor)); this.turned += radians;
+    const now = this.project(x, z); this.x += to.x - now.x; this.y += to.y - now.y; this.bound(); this.draw();
+  }
   rotate(radians: number): void { this.turned += radians; this.draw(); }
+  private get middle(): number { return (this.width + this.left) / 2; }
   private bound(): void { const m = this.size * 0.45; this.x = Math.max(-this.width * m, Math.min(this.width * m, this.x)); this.y = Math.max(-this.height * m, Math.min(this.height * m, this.y)); }
 
   private view(): { k: number; cx: number; cz: number; c: number; s: number } {
     const a = this.area, w = a.x1 - a.x0, h = a.z1 - a.z0, c = Math.cos(this.turned), s = Math.sin(this.turned);
-    const k = Math.min(this.width * 0.94 / (Math.abs(c) * w + Math.abs(s) * h), this.height * 0.94 / (Math.abs(s) * w + Math.abs(c) * h)) * this.size; return { k, cx: (a.x0 + a.x1) / 2, cz: (a.z0 + a.z1) / 2, c, s };
+    const k = Math.min((this.width - this.left) * 0.94 / (Math.abs(c) * w + Math.abs(s) * h), this.height * 0.94 / (Math.abs(s) * w + Math.abs(c) * h)) * this.size; return { k, cx: (a.x0 + a.x1) / 2, cz: (a.z0 + a.z1) / 2, c, s };
   }
-  project(x: number, z: number): { x: number; y: number } { const v = this.view(), a = (x - v.cx) * v.k, b = (z - v.cz) * v.k; return { x: this.width / 2 + this.x + a * v.c - b * v.s, y: this.height / 2 + this.y + a * v.s + b * v.c }; }
-  roomAt(px: number, py: number): string | null { const v = this.view(), a = px - this.width / 2 - this.x, b = py - this.height / 2 - this.y, x = (a * v.c + b * v.s) / v.k + v.cx, z = (b * v.c - a * v.s) / v.k + v.cz; return this.rooms.find((r) => x >= r.x0 && x <= r.x1 && z >= r.z0 && z <= r.z1)?.id ?? null; }
+  project(x: number, z: number): { x: number; y: number } { const v = this.view(), a = (x - v.cx) * v.k, b = (z - v.cz) * v.k; return { x: this.middle + this.x + a * v.c - b * v.s, y: this.height / 2 + this.y + a * v.s + b * v.c }; }
+  place(x: number, z: number): { x: number; y: number } { return this.project(x, z); }
+  roomAt(px: number, py: number): string | null { const v = this.view(), a = px - this.middle - this.x, b = py - this.height / 2 - this.y, x = (a * v.c + b * v.s) / v.k + v.cx, z = (b * v.c - a * v.s) / v.k + v.cz; return this.rooms.find((r) => contains(r, x, z))?.id ?? null; }
   anchor(id: string): { x: number; y: number } | null {
     const r = this.rooms.find((q) => q.id === id); if (!r) return null;
+    if (r.anchor) return this.place(r.anchor.x, r.anchor.z);
     const at = this.own ? -1 : ROOMS.findIndex((m) => m === id || m === this.state?.rooms.find((q) => q.id === id)?.mesh); return at >= 0 ? this.project(ANCHORS[at]![0], ANCHORS[at]![2] + (at === STUDIO ? 0.4 : 0)) : this.project((r.x0 + r.x1) / 2, (r.z0 + r.z1) / 2);
+  }
+
+  private drawRooms(g: CanvasRenderingContext2D, night: boolean, k: number, c: number, s: number): void {
+    g.lineJoin = 'round'; g.lineWidth = 2.5 / k;
+    g.font = '600 12px "DM Sans", system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    // Draw the smallest rooms last, in the same order a tap would find them.
+    for (let i = this.rooms.length - 1; i >= 0; i--) {
+      const r = this.rooms[i]!, on = this.lit.has(r.id), over = r.id === this.over;
+      g.beginPath();
+      if (r.outline) {
+        for (const p of r.outline) g.lineTo(p.x, p.z);
+        g.closePath();
+      } else g.rect(r.x0, r.z0, r.x1 - r.x0, r.z1 - r.z0);
+      g.fillStyle = on ? (night ? '#f0bc79' : '#ffdda2') : (night ? '#1f2223' : '#fffffd');
+      g.fill();
+      g.strokeStyle = over ? (night ? '#86dfc8' : '#0b7a6c') : (night ? '#737b78' : '#848c88');
+      g.stroke();
+      if (!r.name || !r.outline || !r.anchor) continue;
+      let width = this.labelWidths.get(r.name);
+      if (width === undefined) { width = g.measureText(r.name).width; this.labelWidths.set(r.name, width); }
+      if (!fits(r.outline, r.anchor, (width / 2 + 6) / k, 11 / k, c, s)) continue;
+      g.save(); g.translate(r.anchor.x, r.anchor.z); g.transform(c / k, -s / k, s / k, c / k, 0, 0);
+      g.fillStyle = on ? '#493118' : (night ? '#b9c0bd' : '#5a615e');
+      g.fillText(r.name, 0, 0); g.restore();
+    }
   }
 
   draw(): void {
     const g = this.canvas.getContext('2d'), s = this.state; if (!g || !s) return;
     const v = this.view(), a = this.area; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, this.canvas.width, this.canvas.height);
-    const q = v.k * this.ratio; g.setTransform(q * v.c, q * v.s, -q * v.s, q * v.c, (this.width / 2 + this.x) * this.ratio, (this.height / 2 + this.y) * this.ratio); g.translate(-v.cx, -v.cz);
+    const q = v.k * this.ratio; g.setTransform(q * v.c, q * v.s, -q * v.s, q * v.c, (this.middle + this.x) * this.ratio, (this.height / 2 + this.y) * this.ratio); g.translate(-v.cx, -v.cz);
+    if (this.traced) { this.drawRooms(g, s.night, v.k, v.c, v.s); return; }
     if (this.art) { g.imageSmoothingQuality = 'high'; g.drawImage(this.art, a.x0, a.z0, a.x1 - a.x0, a.z1 - a.z0); } else { g.fillStyle = '#2a2e48'; g.beginPath(); g.roundRect(a.x0, a.z0, a.x1 - a.x0, a.z1 - a.z0, (a.x1 - a.x0) * 0.02); g.fill(); }
     g.globalCompositeOperation = 'source-atop';
     if (this.art) { g.fillStyle = s.night ? 'rgba(16,20,58,.7)' : 'rgba(16,20,58,.06)'; g.fillRect(a.x0, a.z0, a.x1 - a.x0, a.z1 - a.z0); }

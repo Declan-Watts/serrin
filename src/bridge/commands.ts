@@ -1,10 +1,10 @@
 import type { Command, State } from '../types';
 import type { CardConfig } from './config';
 import {
-  climateBit, coverBit, entityOf, fansOf, hasTarget, hasVolume, isLockSettled, isReachable, mediaBit, modesOf,
+  climateBit, coverBit, entityOf, fansOf, hasTarget, hasVolume, isDimmable, isLockSettled, isReachable, mediaBit, modesOf,
   numberAttr, supports, toCelsius, usesFahrenheit, vacuumBit, type Hass, type HassEntity,
 } from './hass';
-import type { Field, Value } from './state';
+import { lightsOf, readField, type Field, type Value } from './state';
 
 export interface ServiceCall {
   readonly domain: string;
@@ -19,6 +19,8 @@ export interface Step {
   /** Sent at once, even while an earlier call to the same device is still running. */
   readonly urgent: boolean;
   readonly wants: readonly (readonly [Field, Value])[];
+  /** Neither waits for the other steps of its command nor fails with them. */
+  readonly independent?: boolean;
 }
 
 /** Covers that open part of the building are not blinds, whatever the config says. */
@@ -32,11 +34,6 @@ function step(
 ): Step {
   const domain = entity.slice(0, entity.indexOf('.'));
   return { entity, call: { domain, service, data: { entity_id: entity, ...data } }, urgent, wants };
-}
-
-function isDimmable(entity: HassEntity): boolean {
-  const modes = entity.attributes.supported_color_modes;
-  return Array.isArray(modes) && modes.some((mode) => mode !== 'onoff' && mode !== 'unknown');
 }
 
 /**
@@ -55,6 +52,42 @@ function toSetpoint(target: number, shown: number, entity: HassEntity, hass: Has
   const low = numberAttr(entity, 'min_temp') ?? -Infinity;
   const high = numberAttr(entity, 'max_temp') ?? Infinity;
   return setpoint >= low && setpoint <= high ? setpoint : undefined;
+}
+
+/**
+ * One circuit, or the whole room when none is named. A room is all or nothing: with a circuit
+ * missing it is refused, and only circuits that differ from `shown` get a call.
+ */
+function planLight(
+  config: CardConfig, hass: Hass, shown: State, command: Extract<Command, { type: 'light' }>,
+): Step[] | null {
+  const room = config.rooms.find(({ id }) => id === command.id);
+  if (!room || !isPercent(command.brightness)) return null;
+  const all = lightsOf(room);
+  const lights = command.circuit === undefined
+    ? all : all.filter(({ key }) => key === `${room.id}:${command.circuit}`);
+  if (!lights.length) return null;
+  const whole = lights.length > 1;
+  // brightness_pct 0 would turn the light off, so "on" without a level uses the light's own.
+  const level = command.on ? Math.round(command.brightness) : 0;
+  const steps: Step[] = [];
+  for (const { entity: id, key } of lights) {
+    const entity = entityOf(hass, id);
+    if (!isReachable(entity)) return null;
+    const lit = readField(shown, `light:${key}`) === true;
+    const dim = level > 0 && isDimmable(entity);
+    if (whole && lit === command.on && !(dim && readField(shown, `level:${key}`) !== level)) continue;
+    // A light may be in several rooms. All of them follow, so an older command never contradicts this one.
+    const keys = config.rooms.flatMap(lightsOf).filter((light) => light.entity === id).map((light) => light.key);
+    const wants = keys.flatMap((name): [Field, Value][] => [
+      [`light:${name}`, command.on], ...(dim ? [[`level:${name}`, level] as [Field, Value]] : []),
+    ]);
+    steps.push({
+      ...step(id, command.on ? 'turn_on' : 'turn_off', wants, dim ? { brightness_pct: level } : {}, !command.on || !lit),
+      independent: whole,
+    });
+  }
+  return steps;
 }
 
 /**
@@ -82,19 +115,7 @@ export function planCommand(config: CardConfig, hass: Hass, shown: State, comman
   }
 
   switch (command.type) {
-    case 'light': {
-      const found = reachable(config.rooms.find((room) => room.id === command.id)?.light);
-      if (!found || !isPercent(command.brightness)) return null;
-      const [id, entity] = found;
-      const power: [Field, Value] = [`light:${command.id}`, command.on];
-      if (!command.on) return [step(id, 'turn_off', [power])];
-      // brightness_pct 0 would turn the light off, so "on" without a level uses the light's own.
-      const level = Math.round(command.brightness);
-      const urgent = !shown.rooms.some((room) => room.id === command.id && room.light);
-      return [level > 0 && isDimmable(entity)
-        ? step(id, 'turn_on', [power, [`level:${command.id}`, level]], { brightness_pct: level }, urgent)
-        : step(id, 'turn_on', [power], {}, urgent)];
-    }
+    case 'light': return planLight(config, hass, shown, command);
     case 'climate': {
       const found = reachable(devices.climate);
       if (!found || !Number.isFinite(command.target)) return null;

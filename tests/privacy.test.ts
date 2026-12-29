@@ -23,6 +23,7 @@ test('demo and offline tool do not open network connections or persist settings'
 
 test('setup and card agree about the GLB names that survive import', () => {
   const json = JSON.stringify({
+    scenes: [{ nodes: [0, 1, 2, 3] }],
     nodes: [{ name: 'floor', mesh: 0 }, { mesh: 1 }, { name: 'twice' }, { name: 'twice' }],
     meshes: [{ name: 'overridden' }, { name: 'unnamed_node' }],
   });
