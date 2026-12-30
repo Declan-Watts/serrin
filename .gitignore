@@ -8,3 +8,7 @@ out/
 *.gltf
 *.private.yaml
 !docs/two-rooms.glb
+android/.gradle/
+android/.idea/
+android/**/build/
+android/local.properties

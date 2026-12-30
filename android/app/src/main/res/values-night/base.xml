@@ -1,0 +1,5 @@
+<resources>
+    <style name="Base" parent="android:Theme.Material.NoActionBar">
+        <item name="android:navigationBarColor">@color/page</item>
+    </style>
+</resources>

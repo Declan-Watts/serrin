@@ -11,7 +11,7 @@ import { pinDialog } from './dashboard/pin-dialog';
 import { createStage, type ViewFactory } from './scene';
 import type { Command, Stage, State } from './types';
 import { available, deviceKeys, reading, type DeviceKey } from './ui/availability';
-import { button, dismissable, h, holdable, icon, kilowatts, segmented, text, type Icon } from './ui/dom';
+import { button, dismissable, goBack, h, holdable, icon, kilowatts, segmented, text, type Icon } from './ui/dom';
 import { panels, sceneButton, type Panel, type PanelId, type View } from './ui/panels';
 import { findRoom, level, reachable, roomDialog, roomIcon, switchRoom, type Context, type Sync } from './ui/room';
 import { scenes } from './ui/scenes';
@@ -29,6 +29,7 @@ export interface MountOptions {
 
 export interface Mounted {
   update: (state: State) => void;
+  back: () => boolean;
   destroy: () => void;
 }
 
@@ -450,6 +451,9 @@ export function mount(
   const timer = weatherId && options.sun ? window.setInterval(refreshSun, 30_000) : undefined;
   if (timer) document.addEventListener('visibilitychange', refreshSun);
   return {
+    back() {
+      return goBack(root, openPanel ? () => show(null, true) : undefined);
+    },
     update(next) {
       // Follows a real sunset, and otherwise leaves the choice made here alone.
       if (next.night !== reported.night) night = next.night;

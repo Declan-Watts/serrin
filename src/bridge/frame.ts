@@ -4,12 +4,27 @@ import type { Command, State } from '../types';
 
 export interface Mounted {
   update(state: State): void;
+  back(): boolean;
   destroy(): void;
 }
 export type MountInFrame = (
   initial: State, send: (command: Command) => void, reset: () => void, model?: ArrayBuffer, family?: Family,
   dashboard?: Dashboard, data?: unknown,
 ) => Mounted;
+
+export function isVisible(view: HTMLElement): boolean {
+  if (document.hidden || !view.isConnected) return false;
+  if (view.checkVisibility?.({ checkOpacity: true, checkVisibilityCSS: true }) === false) return false;
+  const box = view.getBoundingClientRect();
+  return !!box.width && !!box.height && box.bottom > 0 && box.right > 0 && box.top < innerHeight && box.left < innerWidth;
+}
+
+export function listenForBack(view: HTMLElement, signal: AbortSignal, back: () => boolean): void {
+  window.addEventListener('serrin-back', event => {
+    if (!event.cancelable || event.defaultPrevented || view.inert || !isVisible(view)) return;
+    if (back()) event.preventDefault();
+  }, { signal });
+}
 
 const READY = 'serrin-ready';
 const shell = '<!doctype html><html lang="en" data-serrin-frame><head><meta charset="utf-8">'
@@ -39,6 +54,8 @@ export function openFrame(parent: Node, moduleUrl: string): Promise<MountInFrame
       const { contentDocument: page, contentWindow: view } = frame;
       if (!page || !view) return reject(new Error('Frame unavailable'));
       view.addEventListener(READY, (event) => resolve((event as CustomEvent<MountInFrame>).detail), { once: true });
+      // Input in here never reaches the page outside, where the Android app holds back a reload after someone typed.
+      page.addEventListener('input', () => window.dispatchEvent(new Event('serrin-input')));
       const script = page.createElement('script');
       script.type = 'module';
       script.src = moduleUrl;

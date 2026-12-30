@@ -1,0 +1,57 @@
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:divider="@drawable/line"
+        android:orientation="vertical"
+        android:paddingStart="@dimen/side"
+        android:paddingTop="32dp"
+        android:paddingEnd="@dimen/side"
+        android:paddingBottom="32dp"
+        android:showDividers="middle">
+
+        <TextView style="@style/Title" android:paddingBottom="16dp" android:text="@string/settings" />
+
+        <LinearLayout android:id="@+id/address_row" style="@style/Row">
+            <TextView style="@style/Body" android:text="@string/address" />
+            <TextView android:id="@+id/address" style="@style/Quiet" android:layout_marginTop="2dp" />
+        </LinearLayout>
+
+        <Switch
+            android:id="@+id/awake"
+            style="@style/Row"
+            android:text="@string/keep_awake"
+            android:textColor="@color/text"
+            android:textSize="17sp" />
+
+        <LinearLayout style="@style/Row" android:background="@null" android:paddingTop="0dp">
+            <Switch
+                android:id="@+id/home"
+                style="@style/Row"
+                android:minHeight="56dp"
+                android:paddingBottom="0dp"
+                android:text="@string/use_as_home"
+                android:textColor="@color/text"
+                android:textSize="17sp" />
+            <TextView android:id="@+id/home_status" style="@style/Quiet" android:minHeight="48dp" android:text="@string/home_help" />
+        </LinearLayout>
+
+        <LinearLayout style="@style/Row" android:background="@null">
+            <TextView style="@style/Body" android:text="@string/updates" />
+            <TextView
+                android:id="@+id/update_status"
+                style="@style/Quiet"
+                android:layout_marginTop="2dp"
+                android:accessibilityLiveRegion="polite" />
+            <Button android:id="@+id/update" style="@style/Secondary" android:layout_marginTop="14dp" />
+        </LinearLayout>
+
+        <LinearLayout style="@style/Row" android:background="@null">
+            <TextView style="@style/Body" android:text="@string/version" />
+            <TextView android:id="@+id/version" style="@style/Quiet" android:layout_marginTop="2dp" android:textIsSelectable="true" />
+        </LinearLayout>
+    </LinearLayout>
+</ScrollView>

@@ -4,7 +4,8 @@ import { isFields } from './bridge/config';
 import { css, font, mark } from 'serrin-assets';
 import { Bridge, messages, openModel, parseConfig, type CardConfig, type Hass } from './bridge';
 import { openFamily } from './bridge/family';
-import { announce, inFrame, openFrame, type Mounted, type MountInFrame } from './bridge/frame';
+import { announce, inFrame, listenForBack, openFrame, type Mounted, type MountInFrame } from './bridge/frame';
+import { listenForReconnect } from './bridge/reconnect';
 import type { Command } from './types';
 import { dashboardSource } from './dashboard/source';
 import type { ViewFactory } from './scene';
@@ -27,6 +28,9 @@ const cardStyle = `
     background: var(--ha-card-background, var(--card-background-color, #fff));
   }
   :host([panel]) .card { height: var(--serrin-height, calc(100dvh - var(--header-height, 56px))); border-radius: 0; }
+  /* HA keeps a fixed toolbar and its padding even in kiosk mode. */
+  :host([panel][kiosk]) { position: fixed; inset: 0; z-index: 5; }
+  :host([panel][kiosk]) .card { height: 100%; }
   /* Keep the frame at a stable size while it recovers from a lost connection. */
   .notice {
     position: absolute; z-index: 1; top: 12px; left: 50%; transform: translateX(-50%);
@@ -144,7 +148,8 @@ export function installCard(tag: string, adapter?: ModelAdapter): void {
         this.#paint();
       }
 
-      set hass(hass: Hass) {
+      set hass(hass: Hass & { kioskMode?: boolean }) {
+        this.toggleAttribute('kiosk', hass.kioskMode === true);
         const back = this.#hass?.connected === false && hass.connected !== false;
         const turned = (this.#hass?.connected === false) !== (hass.connected === false);
         this.#hass = hass;
@@ -229,6 +234,8 @@ export function installCard(tag: string, adapter?: ModelAdapter): void {
             openFamily(config.family, () => this.#hass, signal, () => this.#notify('Couldn’t save a change in Family.')),
             dashboard, data,
           );
+          if (this.hasAttribute('panel')) listenForReconnect(this, signal);
+          listenForBack(this.#view, signal, () => this.#ui?.back() ?? false);
           this.#delay = 1500;
         } catch (error) {
           if (signal.aborted) return;

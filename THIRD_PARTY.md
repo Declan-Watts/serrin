@@ -191,3 +191,9 @@ INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
 DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
+
+## Gradle Wrapper
+
+Used only to build the Android app, in `android/gradle/wrapper`, `android/gradlew` and `android/gradlew.bat`. It is not part of the card, the demo or the app.
+
+Copyright © the original authors. Licensed under the Apache License 2.0, the same terms as [LICENSE](LICENSE).

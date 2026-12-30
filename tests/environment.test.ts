@@ -32,6 +32,10 @@ test('equipment pins reference only the existing room and climate bindings', () 
   for (const invalid of [{...pin,id:'light.example'}, {...pin,room:'unknown'}, {...pin,kind:'lamp'}, {...pin,id:'sensor.humidity'}, {...pin,kind:'heatpump'}])
     expect(() => read([invalid])).toThrow();
   expect(() => read([pin,pin])).toThrow();
+  const { dashboard: _, ...old } = base;
+  expect(parseConfig(old).dashboard).toBeUndefined();
+  expect(parseConfig({...old, equipmentPins:[{room:'living',kind:'heatpump'}]}).dashboard?.equipmentPins).toHaveLength(1);
+  expect(() => parseConfig({...old, equipmentPins:[pin]})).toThrow();
 });
 
 test('appliance pins reference a configured appliance, keep their order and look active only while it runs', () => {

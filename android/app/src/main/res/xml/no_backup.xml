@@ -1,0 +1,5 @@
+<!-- The Home Assistant sign-in stays on this device. -->
+<data-extraction-rules>
+    <cloud-backup><exclude domain="root" /></cloud-backup>
+    <device-transfer><exclude domain="root" /></device-transfer>
+</data-extraction-rules>

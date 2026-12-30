@@ -272,3 +272,19 @@ export function dismissable(el: HTMLDialogElement, leave: () => void = () => el.
     el.showModal();
   };
 }
+
+/** Modal focus follows the top dialog. If focus was lost, confirmations follow editors in the DOM. */
+export function goBack(root: HTMLElement, home?: () => void): boolean {
+  const dialog = root.querySelector<HTMLDialogElement>('dialog[open]:focus-within')
+    ?? [...root.querySelectorAll<HTMLDialogElement>('dialog[open]')].at(-1);
+  if (dialog) {
+    dialog.close();
+    return true;
+  }
+  // Family editors handle Escape themselves, even if tapping outside a field blurred it.
+  const editor = root.querySelector('.family-pane:not([hidden]) :is(.family-editor, .family-dinner):not([hidden]), [data-family-input]:focus');
+  if (editor && !editor.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', cancelable: true }))) return true;
+  if (!home) return false;
+  home();
+  return true;
+}

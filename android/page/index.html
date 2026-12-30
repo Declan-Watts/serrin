@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'self'; img-src 'self'; font-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#fff6dc">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#12193f">
+<meta name="color-scheme" content="light dark">
+<meta name="robots" content="noindex">
+<link rel="icon" href="icon.png">
+<title>Install {{name}}</title>
+<style>
+@font-face{font-family:DM;src:url(data:font/woff2;base64,{{font}}) format('woff2');font-weight:100 1000}
+:root{--ink:#12193f;--blue:#1d2aa8;--sun:#ffe14a;--text:var(--ink);--button:var(--blue);--on-button:#fff;--card:#fffbef;
+  --sky:radial-gradient(ellipse at 83% 110%,#ff6397 0%,#ff9eab 24%,#ffdac8 52%,transparent 75%) #fff6dc}
+*{box-sizing:border-box}
+body{margin:0;min-height:100dvh;font:500 18px/1.5 DM,system-ui,sans-serif;letter-spacing:-.025em;color:var(--text);background:var(--sky);
+  display:grid;place-items:center;padding:clamp(24px,6vw,72px) max(6vw,20px)}
+main{width:100%;max-width:560px}
+h1,p,ol{margin:0}
+h1{font-weight:815;font-size:clamp(42px,12vw,72px);letter-spacing:-.07em;line-height:.98;text-wrap:balance;overflow-wrap:anywhere;margin:24px 0 16px}
+img{display:block;width:96px;height:96px}
+.pill{display:flex;align-items:center;justify-content:center;width:fit-content;min-height:58px;padding:14px 30px;margin:28px 0 12px;border-radius:100px;
+  background:var(--button);color:var(--on-button);font-weight:730;text-decoration:none}
+:focus-visible{outline:3px solid currentColor;outline-offset:5px}
+.small{font-size:15px}
+.note{background:var(--card);border-radius:18px;padding:16px 20px;margin-top:24px}
+ol{list-style:none;padding:0;margin-top:40px;counter-reset:step}
+li{position:relative;padding:8px 0 24px 60px;min-height:44px;counter-increment:step}
+li:before{content:counter(step);position:absolute;left:0;top:0;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;
+  background:var(--sun);color:var(--blue);font-weight:840}
+[hidden]{display:none}
+@media(prefers-color-scheme:dark){:root{--text:#fffbef;--button:var(--sun);--on-button:var(--ink);--card:#1f2650;
+  --sky:radial-gradient(ellipse at 74% 105%,#59417e,#232560 42%,#141638 80%)}}
+</style>
+</head>
+<body>
+<main>
+  <img src="icon.png" alt="">
+  <h1>{{name}}</h1>
+  <p id="intro">Your home's dashboard, full screen on Android phones and tablets.</p>
+  <p class="note" id="other" hidden>This app is for Android. Open this page on your Android phone or tablet to install it. On iPhone or iPad, open the dashboard in Safari and use Share, Add to Home Screen.</p>
+  <p class="note" id="missing" role="status" hidden>The app isn't here yet. Copy every file from out/app, with release.json last, then reload this page.</p>
+  <noscript><p class="note">Turn on JavaScript to download the app.</p></noscript>
+  <div id="ready" hidden>
+    <a class="pill" id="download" download>Download</a>
+    <p class="small" id="version"></p>
+    <ol>
+      <li>Tap Download, then open the file when it finishes.<span id="keep" hidden> If Chrome says the file can't be downloaded securely, tap Keep.</span></li>
+      <li>If Android asks, allow your browser to install apps, then go back.</li>
+      <li>Tap Install, then open the app and sign in to Home Assistant.</li>
+    </ol>
+  </div>
+</main>
+<script>
+const show = id => { document.getElementById(id).hidden = false; };
+if (!/Android/i.test(navigator.userAgent)) show('other');
+if (location.protocol !== 'https:') show('keep');
+fetch('release.json?t=' + Date.now(), { cache: 'no-store' })
+  .then(reply => reply.ok ? reply.json() : Promise.reject())
+  .then(release => {
+    if (release.format !== 1 || !/^serrin-\d+\.apk$/.test(release.file)) throw new Error();
+    document.getElementById('download').href = release.file;
+    document.getElementById('version').textContent =
+      `Version ${release.version} (${release.code}), ${Math.max(1, Math.round(release.size / 1024))} KB`;
+    show('ready');
+  })
+  .catch(() => show('missing'));
+</script>
+</body>
+</html>

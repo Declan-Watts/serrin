@@ -111,7 +111,7 @@ export function dashboardSource(config: DashboardConfig, get: () => Hass | undef
       const stop = AbortSignal.any([signal, cancel, AbortSignal.timeout(12000)]);
       const response = await hass.fetchWithAuth(path, { signal: stop, cache: 'no-store', redirect: 'error' });
       const limit = 12 * 1024 * 1024;
-      if (!response.ok || !/^image\/(jpeg|png|webp|gif|avif)$/i.test(response.headers.get('content-type')?.split(';')[0] ?? '') ||
+      if (!response.ok || !/^image\/(jpe?g|png|webp|gif|avif)$/i.test(response.headers.get('content-type')?.split(';')[0] ?? '') ||
           Number(response.headers.get('content-length')) > limit) return refused();
       const image = await response.blob();
       if (!image.size || image.size > limit || stop.aborted) return refused();

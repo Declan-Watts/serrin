@@ -25,7 +25,7 @@ The demo uses a fictional five-room home, simulated devices and an illustrative 
 Use a current browser with WebGL 2 for the 3D view. A simpler floor plan is available when 3D is unavailable.
 
 1. Copy [serrin-card.js](https://github.com/Declan-Watts/serrin/releases/latest/download/serrin-card.js) to the `www` folder in your Home Assistant configuration directory. If you created that folder, restart Home Assistant.
-2. Enable Advanced mode in your profile. Under **Settings → Dashboards**, open the three-dot menu, choose **Resources** and add `/local/serrin-card.js?v=0.2.0` as a **JavaScript module**. Reload the dashboard.
+2. Enable Advanced mode in your profile. Under **Settings → Dashboards**, open the three-dot menu, choose **Resources** and add `/local/serrin-card.js?v=0.3.0` as a **JavaScript module**. Reload the dashboard.
 3. Add a **Manual** card. Replace the example light below with one of your own entity IDs.
 
 ```yaml
@@ -47,9 +47,23 @@ The card uses the signed-in dashboard session and operates real devices. Keep on
 Back up your dashboard YAML first. Embedded `modelData` models stay as they are, and 0.1.0 YAML keeps working unchanged.
 
 1. Download [serrin-card.js](https://github.com/Declan-Watts/serrin/releases/latest/download/serrin-card.js) and replace the copy in Home Assistant's `www` folder.
-2. Under **Settings → Dashboards**, open the three-dot menu, choose **Resources**, and change the end of the URL to `?v=0.2.0`.
+2. Under **Settings → Dashboards**, open the three-dot menu, choose **Resources**, and change the end of the URL to `?v=0.3.0`.
 3. Reload every open dashboard once. A wall tablet left open needs a full page reload, otherwise it can show an error card.
 4. To add the new sections, copy what you want from [docs/dashboard.yaml](docs/dashboard.yaml) and replace the example entity IDs.
+
+## Android app
+
+Serrin includes an Android app (Android 8 or newer, about 65 KB) that shows your dashboard full screen without Home Assistant's menu. Each person signs in with their own Home Assistant account and stays signed in.
+
+Each household builds its own app and hosts it in Home Assistant. Install Bun and Android Studio (builds are not tested on macOS or Windows yet), clone this repository, run `bun install`, then build with:
+
+```sh
+bun run app --address https://ha.example.com/lovelace/serrin
+```
+
+The first build creates `~/.config/serrin-app` with your signing key. Back it up and keep it private. Copy everything in `out/app` to `www/serrin/app` in Home Assistant's configuration folder, `release.json` last, then open `https://ha.example.com/local/serrin/app/index.html` on each Android phone or tablet to install it.
+
+The app supports wall tablets and updates itself from Home Assistant. On iPhone and iPad, open the dashboard in Safari and use **Share → Add to Home Screen**. Follow the full steps in [the setup guide](https://declan-watts.github.io/serrin/guide.html#android).
 
 ## Family calendar and lists
 

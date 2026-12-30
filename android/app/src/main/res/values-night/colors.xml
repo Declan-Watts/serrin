@@ -1,0 +1,8 @@
+<resources>
+    <color name="page">#12193F</color>
+    <color name="text">#FFFBEF</color>
+    <color name="quiet">#B9BCD4</color>
+    <color name="line">#33FFFBEF</color>
+    <color name="accent">#FFE14A</color>
+    <color name="on_accent">#12193F</color>
+</resources>

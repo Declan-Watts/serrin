@@ -22,7 +22,7 @@
   <section id="setup"><h2>Install the card</h2>
     <ol>
       <li><a href="downloads/serrin-card.js" download>Download serrin-card.js</a> and put it in <code>www</code> inside your Home Assistant configuration directory. Restart Home Assistant if you just created the folder.</li>
-      <li>Enable Advanced mode in your profile. Under <strong>Settings → Dashboards</strong>, open the three-dot menu and choose <strong>Resources → Add resource</strong>. Set the URL to <code>/local/serrin-card.js?v=0.2.0</code> and choose <strong>JavaScript module</strong>. Change the version when updating.</li>
+      <li>Enable Advanced mode in your profile. Under <strong>Settings → Dashboards</strong>, open the three-dot menu and choose <strong>Resources → Add resource</strong>. Set the URL to <code>/local/serrin-card.js?v=0.3.0</code> and choose <strong>JavaScript module</strong>. Change the version when updating.</li>
       <li>Reload the browser. Edit a dashboard, choose <strong>Add card → Manual</strong>, and paste the YAML below. Replace the light ID with one from <strong>Settings → Devices &amp; services → Entities</strong>.</li>
     </ol>
     <pre><code>type: custom:serrin-card
@@ -33,10 +33,10 @@ rooms:
     <p>Save, then tap the living room. Hold it for the dimmer. The card uses your signed-in Home Assistant session. A panel view gives the model the most space. You can also set <code>height: 640</code> in the card, from 320 to 2000 pixels.</p>
     <p>The built-in room IDs are <code>living</code>, <code>kitchen</code>, <code>bedroom</code>, <code>studio</code> and <code>bath</code>. Use a light group to switch several bulbs together.</p>
     <a class="text-link" href="example.yaml" download>Download the five-room example ↓</a>
-    <h3>Update from 0.1.0</h3>
+    <h3>Update Serrin</h3>
     <ol>
       <li>Back up your dashboard YAML first (embedded <code>modelData</code> stays as it is). Download <a href="downloads/serrin-card.js" download>serrin-card.js</a> and replace the file in Home Assistant’s <code>www</code> folder.</li>
-      <li>Under <strong>Settings → Dashboards</strong>, open the three-dot menu, choose <strong>Resources</strong> and change the URL ending to <code>?v=0.2.0</code>.</li>
+      <li>Under <strong>Settings → Dashboards</strong>, open the three-dot menu, choose <strong>Resources</strong> and change the URL ending to <code>?v=0.3.0</code>.</li>
       <li>Reload every open dashboard once. Wall tablets left open need a full page reload, otherwise they can show an error card.</li>
       <li>For new sections, copy parts from <a href="dashboard.yaml" download>dashboard.yaml</a> and replace the example entity IDs.</li>
     </ol>
@@ -95,7 +95,7 @@ rooms:
   <section id="dashboard"><h2>Set up the full dashboard</h2>
     <p>Use the <a href="dashboard.yaml" download>nine-section example</a> as a starting point. Change the sample IDs and remove sections you don’t use. When you add <code>dashboard</code>, Calendar moves into the bottom toolbar. Swipe the toolbar sideways on small screens.</p>
     <p>For multiple lights in a room, replace <code>light</code> with a <code>lights</code> list. Tap to turn all circuits on or off. Hold to adjust them separately. When several pins are close together, tap the number to choose a room or zoom in to separate them. Use <code>lights: []</code> for a room without a switch. Use <code>shortcuts</code> to link the room dialog to other panels. Set <code>touchPan: true</code> for one-finger panning and two-finger rotation.</p>
-    <p>To hide floating light buttons, set <code>equipmentPins</code> at the top level as in the example. The heat pump uses <code>devices.climate</code>. For a fan or heater, give the room and the ID already listed under <code>dashboard.climate</code>. Tap its icon to open its controls. Tap the floor to switch room lights or hold for controls. An empty list hides all pins. Omit the option to keep room labels. You must also include a top-level <code>dashboard:</code> section (<code>dashboard: {}</code> is enough), or Home Assistant will show “Configuration error”. With <code>equipmentPins</code> set, the Lighting list is hidden as well.</p>
+    <p>To hide floating light buttons, set <code>equipmentPins</code> at the top level as in the example. The heat pump uses <code>devices.climate</code>. For a fan or heater, give the room and the ID already listed under <code>dashboard.climate</code>. Tap its icon to open its controls. Tap the floor to switch room lights or hold for controls. An empty list hides all pins. Omit the option to keep room labels. With <code>equipmentPins</code> set, the Lighting list is hidden as well.</p>
     <p>With a weather source, tap the time of day or the weather card to change the scene. Choose Follow sun to return to automatic lighting. Live uses the reported weather. Clear, Rain, Snow and Cloud are previews. They leave the readings and devices alone.</p>
     <p>Home can show weather, a doorbell event and upcoming plans. Only turn on <code>upcoming</code> on a screen where everyone can see the calendar. Camera snapshots load on demand. The doorbell button opens the camera list, so put the entry camera first.</p>
     <p>Music uses the first player by default. Pair its TV remote with <code>remote</code> and set <code>radioCountry</code> to a two-letter country code for Radio Browser. Or add <code>stations</code> with a <code>name</code> and an HTTPS <code>url</code> each. Confirming playback can interrupt the selected player.</p>
@@ -137,6 +137,30 @@ rooms:
     <p>Choose a day to see its events. Switch between week and month, or choose Today to return. Set <code>timeZone</code> to a region such as <code>Europe/Paris</code> to keep times consistent while travelling. The default is your browser’s time zone. You can add a timed or all-day event if the calendar allows it. Each list uses a Home Assistant to-do entity. A chore titled <code>Feed the cat @Sam</code> shows Sam beside the task. This label stays in the title and sends no notifications.</p>
     <p>Add <code>extra</code> for another shared calendar, or <code>dinners</code> for a separate meal calendar. Both need a main calendar. A compatible recipe collection can be loaded by its Home Assistant frontend system data key in <code>library</code>. Edit individual events when the calendar allows it. Undo checks the event again before restoring the last edit. Recurring events stay read-only.</p>
     <p>Opening a tab or choosing Refresh reads the latest entries. Adding events and checking off items updates the connected source. Read-only lists and calendars still work for viewing.</p>
+  </section>
+  <section id="android"><h2>Put Serrin on Android</h2>
+    <p>The Android app (Android 8 or newer, about 65 KB) shows Serrin full screen without Home Assistant’s menu. People sign in with their own account and stay signed in. Each household builds its own app with its own ID and key.</p>
+    <h3>Build</h3>
+    <p>macOS and Windows builds are not tested yet.</p>
+    <ol>
+      <li>Install Bun and Android Studio. Open Android Studio once, then add <strong>Android SDK Platform 36</strong> and <strong>Build-Tools 36.0.0</strong> in SDK Manager.</li>
+      <li>Clone the repo, run <code>bun install</code>, then build:</li>
+    </ol>
+    <pre><code>bun run app --address https://ha.example.com/lovelace/serrin</code></pre>
+    <p>Use <code>--name</code> to rename the app. Without <code>--address</code>, it asks on first start. Settings are remembered, so later builds are just <code>bun run app</code>.</p>
+    <p>The first build creates <code>~/.config/serrin-app</code> with your signing key. Back it up and keep it private. If lost, installed apps can never be updated and must be removed and installed again.</p>
+    <p>Copy everything in <code>out/app</code> to <code>www/serrin/app</code> in Home Assistant’s configuration folder, <code>release.json</code> last. Or use <code>--to &lt;folder&gt;</code> for a mounted share. Files under <code>/local/</code> are readable without signing in; the app file holds your dashboard address, with no password, key or house model.</p>
+    <h3>Install</h3>
+    <p>Open <code>https://ha.example.com/local/serrin/app/index.html</code> on each Android phone or tablet. Download, allow your browser to install apps if asked, install, open and sign in.</p>
+    <h3>Update</h3>
+    <p>Dashboard changes come from Home Assistant; the app reloads after a minute without a touch. For app updates, run <code>bun run app</code> again and copy the files. Installed apps check when opened and about every 6 hours. The first update asks permission. After that, Android 12 or newer normally updates by itself after leaving the app. Older Android asks each time.</p>
+    <h3>Wall tablets</h3>
+    <p>In <strong>App settings</strong> (hold the app’s icon, use Android’s App info screen, or press Back on the dashboard when it is the Home app), turn on <strong>Keep screen on</strong> and <strong>Use as Home app</strong>. It then opens after a restart, hides Android’s bars and updates between 2 and 5 am when untouched.</p>
+    <h3>If it won’t install</h3>
+    <p><strong>Samsung Auto Blocker</strong> can stop browser installs (<strong>Settings → Security and privacy → Auto Blocker</strong>). Turning it off lowers protection, so turn it back on afterwards if you like. App updates may need it off.</p>
+    <p><strong>Android System WebView</strong> needs to be version 116 (2023) or newer, or the app may open with a Home Assistant error in place of Serrin; update it in the Play Store to fix this.</p>
+    <p><strong>Google verification from 2027.</strong> On most Android devices, apps outside Google Play must be registered by a verified developer for installs and updates. Otherwise you need Android’s one-time advanced flow with a one-day wait. A free limited distribution account covers up to 50 devices with no ID document. Register your app ID and key there. Timing differs by region; check Google’s FAQ at <code>developer.android.com/developer-verification/guides/faq</code>.</p>
+    <p><strong>iPhone and iPad.</strong> No app. Open the dashboard in Safari and use <strong>Share → Add to Home Screen</strong>.</p>
   </section>
   <section><h2>If a control is missing</h2>
     <p>Check that the entity ID exists, is available and belongs to the right device type. If the card itself is missing, check the resource URL and reload the dashboard. If your GLB fails to load, try the built-in model first, then check the floor names, texture packaging and file size.</p>

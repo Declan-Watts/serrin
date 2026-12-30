@@ -1,12 +1,13 @@
 {
   "name": "serrin",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "An interactive 3D control panel for Home Assistant.",
   "license": "Apache-2.0",
   "type": "module",
   "scripts": {
     "build": "bun tools/build.ts",
+    "app": "bun tools/app.ts",
     "typecheck": "tsc --noEmit",
     "test": "bun test tests",
     "check": "bun run typecheck && bun run test"

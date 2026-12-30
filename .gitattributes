@@ -1,4 +1,7 @@
 * text=auto eol=lf
+android/gradlew text eol=lf
+*.bat text eol=crlf
+*.jar binary
 *.png binary
 *.webp binary
 *.mp4 binary

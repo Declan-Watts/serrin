@@ -40,6 +40,16 @@ test('example config gives the nine dashboard sections in order', () => {
     .toEqual(['Home', 'Lights & TVs', 'Music', 'Power', 'Climate', 'Appliances', 'Cameras', 'Vacuum', 'Calendar']);
 });
 
+test('snapshots accept the image types cameras report, and nothing else', async () => {
+  const read = (type: string) => {
+    const hass: Hass = { states: { 'camera.example_entry': { state: 'idle', attributes: {} } },
+      async fetchWithAuth() { return new Response('image', { headers: { 'content-type': type } }); } , async callService() {} };
+    return dashboardSource(dashboard, () => hass, new AbortController().signal, () => {}).image('camera.example_entry', new AbortController().signal);
+  };
+  for (const type of ['image/jpeg', 'image/jpg', 'image/png;x=1']) expect((await read(type)).size).toBe(5);
+  for (const type of ['text/html', 'image/svg+xml']) await expect(read(type)).rejects.toThrow();
+});
+
 test('an iframe cannot turn sensor readings into switches, change targets or guess stations', async () => {
   const { source, calls } = controller();
   const speaker = 'media_player.example_speaker';

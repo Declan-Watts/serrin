@@ -1,0 +1,7 @@
+<resources>
+    <!-- Android 12 draws the start screen itself from the app icon. -->
+    <style name="Serrin.Start">
+        <item name="android:windowBackground">@color/page</item>
+        <item name="android:windowSplashScreenBackground">@color/page</item>
+    </style>
+</resources>

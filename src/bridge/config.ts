@@ -154,9 +154,10 @@ export function parseConfig(value: unknown, suppliedModel = false): CardConfig {
   for (const key of ['id', 'mesh'] as const) {
     if (new Set(rooms.map((room) => room[key])).size !== rooms.length) throw new Error(messages.config);
   }
-  const devices = parseDevices(value.devices), dashboard = parseDashboard(value.dashboard);
-  if (value.equipmentPins !== undefined) {
-    if (!dashboard) throw new Error(messages.config);
+  const devices = parseDevices(value.devices);
+  // Icons open popups that belong to the dashboard, so asking for them turns it on.
+  const dashboard = parseDashboard(value.dashboard === undefined && value.equipmentPins !== undefined ? {} : value.dashboard);
+  if (dashboard && value.equipmentPins !== undefined) {
     dashboard.equipmentPins = parsePins(value.equipmentPins, rooms.map(room => room.id), devices.climate, dashboard.climate,
       dashboard.appliances);
   }

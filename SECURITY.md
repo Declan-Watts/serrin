@@ -10,4 +10,6 @@ Keep models and YAML private. Base64 is reversible. Even embedded models are ava
 
 Scenes may start playback, switch on lights or operate covers. Map only genuine window coverings to blinds. A lock is optional. Never rely on a dashboard as a safety interlock.
 
+If you build the Android app, keep `~/.config/serrin-app` private and backed up. It holds your household's signing key, and losing it means installed apps can never be updated. The app files hosted under `/local/` can be read without signing in by anyone who can reach your Home Assistant. The app file contains your dashboard address, but no password, signing key or house model. Each household gets its own app ID and key, and the app only installs updates signed with that key.
+
 [Report a vulnerability privately on GitHub](https://github.com/Declan-Watts/serrin/security/advisories/new). A minimal example with fictional names and a generated model is enough. Never post credentials or a real home configuration.
